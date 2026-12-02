@@ -325,7 +325,7 @@
                     <div class="col-md-6">
                         <label class="form-label fw-semibold">Pilih Seksi / Bidang <span class="text-secondary font-normal">(Opsional)</span></label>
                         <select name="section_id" class="form-select">
-                            <option value="">-- Tanpa Seksi (Ketua/Sekretaris/Bendahara) --</option>
+                            <option value="">-- Tanpa Seksi (Dewan/Ketua/Sekretaris/Bendahara) --</option>
                             @foreach($sections as $sec)
                                 @if($sec->level === 'PC ISNU')
                                     <option value="{{ $sec->id }}" 
@@ -342,7 +342,7 @@
                                 @endif
                             @endforeach
                         </select>
-                        <div class="form-text small text-muted">Bagi Ketua/Sekretaris/Bendahara tidak perlu memilih Seksi.</div>
+                        <div class="form-text small text-muted">Bagi Dewan Penasehat/Dewan Ahli/Ketua/Sekretaris/Bendahara tidak perlu memilih Seksi.</div>
                     </div>
                     <div class="col-md-6">
                         <label class="form-label fw-semibold">Periode Kepengurusan <span class="text-danger">*</span></label>

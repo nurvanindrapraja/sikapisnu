@@ -843,15 +843,21 @@ class MemberController extends Controller
         $officers = $officersQuery->get()
             ->sortBy(function ($p) {
                 $order = [
-                    'Ketua' => 1,
-                    'Wakil Ketua' => 2,
-                    'Sekretaris' => 3,
-                    'Wakil Sekretaris' => 4,
-                    'Bendahara' => 5,
-                    'Wakil Bendahara' => 6,
-                    'Koordinator Seksi' => 7,
-                    'Anggota Seksi' => 8,
-                    'Anggota' => 9,
+                    'Ketua Dewan Penasehat' => 1,
+                    'Sekretaris Dewan Penasehat' => 2,
+                    'Anggota Dewan Penasehat' => 3,
+                    'Ketua Dewan Ahli' => 4,
+                    'Sekretaris Dewan Ahli' => 5,
+                    'Anggota Dewan Ahli' => 6,
+                    'Ketua' => 7,
+                    'Wakil Ketua' => 8,
+                    'Sekretaris' => 9,
+                    'Wakil Sekretaris' => 10,
+                    'Bendahara' => 11,
+                    'Wakil Bendahara' => 12,
+                    'Koordinator Seksi' => 13,
+                    'Anggota Seksi' => 14,
+                    'Anggota' => 15,
                 ];
 
                 return $order[$p->position_title] ?? 99;

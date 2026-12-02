@@ -10,6 +10,12 @@ class Position extends Model
     use HasFactory;
 
     public const POSITION_TITLES = [
+        'Ketua Dewan Penasehat',
+        'Sekretaris Dewan Penasehat',
+        'Anggota Dewan Penasehat',
+        'Ketua Dewan Ahli',
+        'Sekretaris Dewan Ahli',
+        'Anggota Dewan Ahli',
         'Ketua',
         'Wakil Ketua',
         'Sekretaris',
