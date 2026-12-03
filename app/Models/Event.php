@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -186,5 +187,70 @@ class Event extends Model
             'ended' => 'Batas waktu konfirmasi kehadiran telah berakhir pada '.$this->rsvp_deadline_at?->translatedFormat('d F Y H:i').' WIB.',
             default => 'Konfirmasi kehadiran sedang dibuka.',
         };
+    }
+
+    /**
+     * Waktu selesai acara berdasarkan tanggal pelaksanaan & jam selesai (fallback ke presence_end_at).
+     */
+    public function getScheduledEndAtAttribute(): ?Carbon
+    {
+        if ($this->event_date && ! empty($this->end_time)) {
+            try {
+                return Carbon::parse($this->event_date->format('Y-m-d').' '.trim((string) $this->end_time));
+            } catch (\Throwable) {
+                // fallback below
+            }
+        }
+
+        return $this->presence_end_at ? $this->presence_end_at->copy() : null;
+    }
+
+    /**
+     * Menentukan apakah acara sudah selesai dilaksanakan.
+     */
+    public function hasEventEnded(): bool
+    {
+        if ($this->status === 'cancelled') {
+            return false;
+        }
+
+        if ($this->status === 'completed') {
+            return true;
+        }
+
+        $scheduledEnd = $this->scheduled_end_at;
+
+        return $scheduledEnd !== null && now()->greaterThanOrEqualTo($scheduledEnd);
+    }
+
+    /**
+     * Sertifikat hanya dapat diunduh jika fitur sertifikat aktif DAN acara sudah selesai.
+     */
+    public function isCertificateDownloadable(): bool
+    {
+        return (bool) $this->certificate_enabled && $this->hasEventEnded();
+    }
+
+    public function getCertificateAvailableAtLabelAttribute(): string
+    {
+        $end = $this->scheduled_end_at;
+        if (! $end) {
+            return 'acara selesai';
+        }
+
+        return $end->translatedFormat('d F Y H:i').' WIB';
+    }
+
+    public function getCertificateUnavailableMessageAttribute(): string
+    {
+        if (! $this->certificate_enabled) {
+            return 'Sertifikat tidak diaktifkan untuk kegiatan ini.';
+        }
+
+        if ($this->status === 'cancelled') {
+            return 'Kegiatan ini dibatalkan sehingga sertifikat tidak dapat diunduh.';
+        }
+
+        return 'Sertifikat baru dapat diunduh setelah acara selesai ('.$this->certificate_available_at_label.').';
     }
 }

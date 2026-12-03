@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Event;
 use App\Models\EventPresence;
+use App\Models\Letter;
 use App\Models\Member;
 use App\Models\Mwc;
 use App\Models\Pac;
@@ -39,7 +40,7 @@ class EventCertificateTest extends TestCase
             'section_id' => $sectionPc->id,
             'location' => 'Hotel Bumi Surabaya',
             'method' => 'luring',
-            'event_date' => '2026-12-03',
+            'event_date' => now()->addDay()->format('Y-m-d'),
             'start_time' => '09:00',
             'end_time' => '15:00',
             'presence_start_at' => now()->subHour(),
@@ -49,7 +50,10 @@ class EventCertificateTest extends TestCase
             'created_by' => $chairPc->id,
         ]);
 
-        // Submit presence #1 as guest
+        $expectedMonth = Letter::getRomanMonth((int) $event->event_date->format('n'));
+        $expectedYear = $event->event_date->format('Y');
+
+        // Submit presence #1 as guest while event is still ongoing
         $response = $this->post(route('event.presence.submit', $event->unique_code), [
             'name' => 'Ahmad Peserta Pertama',
             'phone' => '081234560001',
@@ -60,11 +64,21 @@ class EventCertificateTest extends TestCase
         $response->assertSessionHas('certificate_token');
 
         $presence1 = EventPresence::where('name', 'Ahmad Peserta Pertama')->firstOrFail();
-        $this->assertEquals('001/SERT/PC-ISNU-SBY/XII/2026', $presence1->certificate_number);
+        $this->assertEquals("001/SERT/PC-ISNU-SBY/{$expectedMonth}/{$expectedYear}", $presence1->certificate_number);
         $this->assertNotEmpty($presence1->certificate_token);
         $this->assertNotNull($presence1->certificate_issued_at);
 
+        // Sebelum acara selesai: download PDF (publik maupun admin) HARUS ditolak (403)
+        $this->get(route('event.certificate.download', $presence1->certificate_token))
+            ->assertStatus(403);
+
+        $admin = User::factory()->create(['role' => 'admin']);
+        $this->actingAs($admin)
+            ->get(route('admin.events.presences.certificate', [$event->id, $presence1->id]))
+            ->assertStatus(403);
+
         // Submit presence #2 -> sequential certificate number 002
+        auth()->logout();
         $this->post(route('event.presence.submit', $event->unique_code), [
             'name' => 'Siti Peserta Kedua',
             'phone' => '081234560002',
@@ -72,11 +86,18 @@ class EventCertificateTest extends TestCase
         ])->assertRedirect();
 
         $presence2 = EventPresence::where('name', 'Siti Peserta Kedua')->firstOrFail();
-        $this->assertEquals('002/SERT/PC-ISNU-SBY/XII/2026', $presence2->certificate_number);
+        $this->assertEquals("002/SERT/PC-ISNU-SBY/{$expectedMonth}/{$expectedYear}", $presence2->certificate_number);
+
+        // Tandai acara sudah selesai (status = completed & event_date = 2026-12-03 untuk uji tanggal)
+        $event->update([
+            'status' => 'completed',
+            'event_date' => '2026-12-03',
+            'presence_end_at' => now()->subMinute(),
+        ]);
 
         // Verify resolved organizer & signers & stamp data
         $service = app(EventCertificateService::class);
-        $viewData = $service->buildViewData($presence1);
+        $viewData = $service->buildViewData($presence1->fresh());
         $this->assertEquals('PC ISNU Kota Surabaya', $viewData['organizer_name']);
         $this->assertEquals('Ketua PC ISNU Kota Surabaya', $viewData['chairman_label']);
         $this->assertEquals('Sekretaris PC ISNU Kota Surabaya', $viewData['secretary_label']);
@@ -87,24 +108,29 @@ class EventCertificateTest extends TestCase
         $this->assertNotNull($viewData['secretary_signature_data_uri']);
         $this->assertNotNull($viewData['stamp_data_uri']);
 
-        // Public PDF download works and returns real PDF content
+        // Setelah acara selesai: public PDF download works and returns real PDF content
         $pdfResp = $this->get(route('event.certificate.download', $presence1->certificate_token));
         $pdfResp->assertStatus(200);
         $this->assertStringContainsString('application/pdf', (string) $pdfResp->headers->get('content-type'));
         $this->assertStringStartsWith('%PDF-', $pdfResp->getContent());
 
+        // Guest dapat mencari & mengunduh sertifikat di halaman presensi setelah acara selesai
+        $this->get(route('event.presence.show', ['code' => $event->unique_code, 'lookup' => '081234560001']))
+            ->assertStatus(200)
+            ->assertSee('Sertifikat Kehadiran Anda Tersedia')
+            ->assertSee('Unduh Sertifikat (PDF)');
+
         // Public verification page works
         $this->get(route('event.certificate.verify', $presence1->certificate_token))
             ->assertStatus(200)
             ->assertSee('SERTIFIKAT TERVERIFIKASI ASLI')
-            ->assertSee('001/SERT/PC-ISNU-SBY/XII/2026')
+            ->assertSee($presence1->certificate_number)
             ->assertSee('Ahmad Peserta Pertama')
             ->assertSee('Seminar Nasional Intelektual NU')
             ->assertSee('H. Ketua PC ISNU')
             ->assertSee('Dr. Sekretaris PC ISNU');
 
-        // Admin PDF download works
-        $admin = User::factory()->create(['role' => 'admin']);
+        // Admin PDF download works after event ended
         $adminPdfResp = $this->actingAs($admin)->get(route('admin.events.presences.certificate', [$event->id, $presence1->id]));
         $adminPdfResp->assertStatus(200);
         $this->assertStringStartsWith('%PDF-', $adminPdfResp->getContent());

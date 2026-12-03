@@ -553,9 +553,13 @@
         <div>
             <div class="d-flex flex-wrap align-items-center gap-2">
                 <h5 class="fw-bold text-dark m-0"><i class="bi bi-people-fill text-success me-2"></i> Daftar Kehadiran Presensi ({{ $presences->total() }} Orang)</h5>
-                @if($event->certificate_enabled)
-                    <span class="badge bg-warning-subtle text-dark border border-warning-subtle rounded-pill px-2.5 py-1 small">
-                        <i class="bi bi-award-fill text-warning me-1"></i> Sertifikat PDF Aktif
+                @if($event->isCertificateDownloadable())
+                    <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2.5 py-1 small">
+                        <i class="bi bi-award-fill text-warning me-1"></i> Sertifikat PDF Siap Diunduh
+                    </span>
+                @elseif($event->certificate_enabled)
+                    <span class="badge bg-warning-subtle text-dark border border-warning-subtle rounded-pill px-2.5 py-1 small" title="{{ $event->certificate_unavailable_message }}">
+                        <i class="bi bi-clock-history me-1"></i> Sertifikat Tersedia Setelah Acara Selesai
                     </span>
                 @else
                     <span class="badge bg-light text-secondary border rounded-pill px-2.5 py-1 small">
@@ -613,9 +617,17 @@
                                 @if($p->certificate_number)
                                     <code class="d-block small text-success mb-1">{{ $p->certificate_number }}</code>
                                 @endif
-                                <a href="{{ route('admin.events.presences.certificate', [$event->id, $p->id]) }}" class="btn btn-sm btn-outline-success rounded-pill px-2.5 py-1 fw-semibold" title="Unduh Sertifikat PDF">
-                                    <i class="bi bi-file-earmark-pdf-fill me-1"></i> Unduh PDF
-                                </a>
+                                @if($event->isCertificateDownloadable())
+                                    <a href="{{ route('admin.events.presences.certificate', [$event->id, $p->id]) }}" class="btn btn-sm btn-outline-success rounded-pill px-2.5 py-1 fw-semibold" title="Unduh Sertifikat PDF">
+                                        <i class="bi bi-file-earmark-pdf-fill me-1"></i> Unduh PDF
+                                    </a>
+                                @elseif($event->certificate_enabled)
+                                    <span class="badge bg-light text-secondary border rounded-pill px-2.5 py-1 small" title="{{ $event->certificate_unavailable_message }}">
+                                        <i class="bi bi-lock-fill me-1"></i> Menunggu Acara Selesai
+                                    </span>
+                                @else
+                                    <span class="text-muted small">Nonaktif</span>
+                                @endif
                             </td>
                         </tr>
                     @empty
@@ -666,9 +678,15 @@
                                 </div>
                             @endif
                         </div>
-                        <a href="{{ route('admin.events.presences.certificate', [$event->id, $p->id]) }}" class="btn btn-sm btn-outline-success rounded-pill w-100 fw-semibold">
-                            <i class="bi bi-file-earmark-pdf-fill me-1"></i> Unduh Sertifikat (PDF)
-                        </a>
+                        @if($event->isCertificateDownloadable())
+                            <a href="{{ route('admin.events.presences.certificate', [$event->id, $p->id]) }}" class="btn btn-sm btn-outline-success rounded-pill w-100 fw-semibold">
+                                <i class="bi bi-file-earmark-pdf-fill me-1"></i> Unduh Sertifikat (PDF)
+                            </a>
+                        @elseif($event->certificate_enabled)
+                            <div class="text-center text-muted small bg-light rounded-pill py-1.5 px-2 border">
+                                <i class="bi bi-lock-fill me-1"></i> Sertifikat tersedia setelah acara selesai
+                            </div>
+                        @endif
                     </div>
                 </div>
             @empty

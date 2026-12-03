@@ -769,6 +769,10 @@ class EventController extends Controller
             }
         }
 
+        if (! $event->isCertificateDownloadable()) {
+            abort(403, $event->certificate_unavailable_message);
+        }
+
         $presence = $event->presences()->findOrFail($presenceId);
 
         $pdf = $certificateService->generatePdf($presence);

@@ -103,6 +103,20 @@ class EventPresenceController extends Controller
                 ->first();
         }
 
+        // Lookup sertifikat untuk peserta tamu setelah acara selesai (via No. HP / Nomor Sertifikat)
+        $lookupQuery = trim((string) request()->query('lookup', ''));
+        $lookupNotFound = false;
+        if (! $certificatePresence && $lookupQuery !== '' && $event->isCertificateDownloadable()) {
+            $certificatePresence = EventPresence::where('event_id', $event->id)
+                ->where(function ($q) use ($lookupQuery) {
+                    $q->where('phone', $lookupQuery)
+                        ->orWhere('certificate_number', $lookupQuery)
+                        ->orWhere('nik_or_member_number', $lookupQuery);
+                })
+                ->first();
+            $lookupNotFound = $certificatePresence === null;
+        }
+
         if ($certificatePresence && $event->certificate_enabled && (empty($certificatePresence->certificate_number) || empty($certificatePresence->certificate_token))) {
             $certificatePresence = app(EventCertificateService::class)->issueCertificate($certificatePresence);
         }
@@ -115,7 +129,9 @@ class EventPresenceController extends Controller
             'member',
             'alreadyAttended',
             'defaultInstitution',
-            'certificatePresence'
+            'certificatePresence',
+            'lookupQuery',
+            'lookupNotFound'
         ));
     }
 
@@ -202,6 +218,10 @@ class EventPresenceController extends Controller
 
         if (! $presence->event || ! $presence->event->certificate_enabled) {
             abort(404, 'Sertifikat tidak tersedia untuk kegiatan ini.');
+        }
+
+        if (! $presence->event->isCertificateDownloadable()) {
+            abort(403, $presence->event->certificate_unavailable_message);
         }
 
         $pdf = $certificateService->generatePdf($presence);

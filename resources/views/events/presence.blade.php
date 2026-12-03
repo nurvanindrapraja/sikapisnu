@@ -36,15 +36,28 @@
 
                             @if($event->certificate_enabled && $certificatePresence && $certificatePresence->certificate_token)
                                 <div class="bg-white p-3 rounded-3 border border-success-subtle mt-3 text-center">
-                                    <div class="small text-muted mb-1">
-                                        <i class="bi bi-award-fill text-warning me-1"></i> Sertifikat Peserta Siap Diunduh
-                                    </div>
-                                    <div class="fw-bold text-dark small mb-2">
-                                        No. Sertifikat: <code class="text-success">{{ $certificatePresence->certificate_number }}</code>
-                                    </div>
-                                    <a href="{{ route('event.certificate.download', $certificatePresence->certificate_token) }}" class="btn btn-isnu-primary btn-sm w-100 rounded-pill fw-bold py-2 shadow-sm">
-                                        <i class="bi bi-file-earmark-pdf-fill me-1"></i> Unduh Sertifikat (PDF)
-                                    </a>
+                                    @if($event->isCertificateDownloadable())
+                                        <div class="small text-muted mb-1">
+                                            <i class="bi bi-award-fill text-warning me-1"></i> Sertifikat Peserta Siap Diunduh
+                                        </div>
+                                        <div class="fw-bold text-dark small mb-2">
+                                            No. Sertifikat: <code class="text-success">{{ $certificatePresence->certificate_number }}</code>
+                                        </div>
+                                        <a href="{{ route('event.certificate.download', $certificatePresence->certificate_token) }}" class="btn btn-isnu-primary btn-sm w-100 rounded-pill fw-bold py-2 shadow-sm">
+                                            <i class="bi bi-file-earmark-pdf-fill me-1"></i> Unduh Sertifikat (PDF)
+                                        </a>
+                                    @else
+                                        <div class="small fw-semibold text-dark mb-1">
+                                            <i class="bi bi-award-fill text-warning me-1"></i> Nomor Sertifikat Anda Telah Tercatat
+                                        </div>
+                                        <div class="fw-bold text-dark small mb-2">
+                                            No. Sertifikat: <code class="text-success">{{ $certificatePresence->certificate_number }}</code>
+                                        </div>
+                                        <div class="alert alert-warning py-2 px-3 rounded-3 small mb-0">
+                                            <i class="bi bi-clock-history me-1"></i>
+                                            {{ $event->certificate_unavailable_message }} Silakan kembali membuka link presensi ini setelah acara selesai untuk mengunduh PDF sertifikat.
+                                        </div>
+                                    @endif
                                 </div>
                             @endif
 
@@ -68,9 +81,15 @@
                             @if($event->certificate_enabled && $certificatePresence && $certificatePresence->certificate_token)
                                 <div class="mt-3 pt-2 border-top border-info-subtle d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-2">
                                     <small class="text-dark">No. Sertifikat: <code class="fw-bold">{{ $certificatePresence->certificate_number }}</code></small>
-                                    <a href="{{ route('event.certificate.download', $certificatePresence->certificate_token) }}" class="btn btn-sm btn-isnu-primary rounded-pill px-3 fw-bold">
-                                        <i class="bi bi-file-earmark-pdf-fill me-1"></i> Unduh Sertifikat (PDF)
-                                    </a>
+                                    @if($event->isCertificateDownloadable())
+                                        <a href="{{ route('event.certificate.download', $certificatePresence->certificate_token) }}" class="btn btn-sm btn-isnu-primary rounded-pill px-3 fw-bold">
+                                            <i class="bi bi-file-earmark-pdf-fill me-1"></i> Unduh Sertifikat (PDF)
+                                        </a>
+                                    @else
+                                        <span class="badge bg-warning-subtle text-dark border border-warning-subtle rounded-pill px-2.5 py-1 small">
+                                            <i class="bi bi-lock-fill me-1"></i> Dapat diunduh setelah acara selesai
+                                        </span>
+                                    @endif
                                 </div>
                             @endif
                         </div>
@@ -107,14 +126,41 @@
                             <h4 class="fw-bold text-dark mb-2">Acara Telah Selesai</h4>
                             <p class="text-secondary mb-4 px-md-3">Masa akses presensi kehadiran untuk kegiatan ini telah berakhir pada <strong>{{ $event->presence_end_at->translatedFormat('d F Y H:i') }} WIB</strong>.</p>
 
-                            @if($event->certificate_enabled && $certificatePresence && $certificatePresence->certificate_token)
-                                <div class="alert alert-success rounded-4 p-4 mb-3 border-success shadow-sm">
-                                    <i class="bi bi-award-fill text-warning fs-1 d-block mb-1"></i>
-                                    <h6 class="fw-bold text-dark mb-1">Sertifikat Kehadiran Anda Tersedia</h6>
-                                    <p class="small text-secondary mb-2">No. Sertifikat: <code class="text-success fw-bold">{{ $certificatePresence->certificate_number }}</code></p>
-                                    <a href="{{ route('event.certificate.download', $certificatePresence->certificate_token) }}" class="btn btn-isnu-primary rounded-pill px-4 py-2 fw-bold shadow-sm">
-                                        <i class="bi bi-file-earmark-pdf-fill me-1"></i> Unduh Sertifikat (PDF)
-                                    </a>
+                            @if($event->isCertificateDownloadable())
+                                @if($certificatePresence && $certificatePresence->certificate_token)
+                                    <div class="alert alert-success rounded-4 p-4 mb-3 border-success shadow-sm">
+                                        <i class="bi bi-award-fill text-warning fs-1 d-block mb-1"></i>
+                                        <h6 class="fw-bold text-dark mb-1">Sertifikat Kehadiran Anda Tersedia</h6>
+                                        <div class="small fw-semibold text-dark mb-1">{{ $certificatePresence->name }}</div>
+                                        <p class="small text-secondary mb-3">No. Sertifikat: <code class="text-success fw-bold">{{ $certificatePresence->certificate_number }}</code></p>
+                                        <a href="{{ route('event.certificate.download', $certificatePresence->certificate_token) }}" class="btn btn-isnu-primary rounded-pill px-4 py-2 fw-bold shadow-sm">
+                                            <i class="bi bi-file-earmark-pdf-fill me-1"></i> Unduh Sertifikat (PDF)
+                                        </a>
+                                    </div>
+                                @else
+                                    <div class="bg-light rounded-4 p-4 border mb-3 text-start">
+                                        <h6 class="fw-bold text-dark mb-1 text-center">
+                                            <i class="bi bi-award-fill text-warning me-1"></i> Unduh Sertifikat Peserta
+                                        </h6>
+                                        <p class="text-muted small text-center mb-3">
+                                            Sudah mengisi presensi sebelumnya? Masukkan <strong>No. WhatsApp / HP</strong> atau <strong>Nomor Sertifikat</strong> Anda untuk mengunduh file PDF.
+                                        </p>
+                                        <form action="{{ route('event.presence.show', $event->unique_code) }}" method="GET" class="d-flex flex-column flex-sm-row gap-2">
+                                            <input type="text" name="lookup" class="form-control rounded-pill px-3" value="{{ $lookupQuery ?? '' }}" placeholder="No. HP / No. Sertifikat / No. Anggota" required>
+                                            <button type="submit" class="btn btn-isnu-primary rounded-pill px-4 fw-bold flex-shrink-0">
+                                                <i class="bi bi-search me-1"></i> Cari Sertifikat
+                                            </button>
+                                        </form>
+                                        @if(!empty($lookupNotFound))
+                                            <div class="alert alert-warning rounded-3 py-2 px-3 small mt-3 mb-0">
+                                                <i class="bi bi-exclamation-circle me-1"></i> Data presensi dengan identitas <strong>"{{ $lookupQuery }}"</strong> tidak ditemukan pada kegiatan ini.
+                                            </div>
+                                        @endif
+                                    </div>
+                                @endif
+                            @elseif($event->certificate_enabled)
+                                <div class="alert alert-warning rounded-4 p-3 mb-3 small">
+                                    <i class="bi bi-clock-history me-1"></i> {{ $event->certificate_unavailable_message }}
                                 </div>
                             @endif
 
@@ -133,9 +179,15 @@
                                 @if($event->certificate_enabled && $certificatePresence && $certificatePresence->certificate_token)
                                     <div class="mt-3 pt-3 border-top border-success-subtle">
                                         <div class="small text-dark mb-2">No. Sertifikat: <code class="fw-bold text-success">{{ $certificatePresence->certificate_number }}</code></div>
-                                        <a href="{{ route('event.certificate.download', $certificatePresence->certificate_token) }}" class="btn btn-isnu-primary rounded-pill px-4 py-2 fw-bold shadow-sm">
-                                            <i class="bi bi-file-earmark-pdf-fill me-1"></i> Unduh Sertifikat (PDF)
-                                        </a>
+                                        @if($event->isCertificateDownloadable())
+                                            <a href="{{ route('event.certificate.download', $certificatePresence->certificate_token) }}" class="btn btn-isnu-primary rounded-pill px-4 py-2 fw-bold shadow-sm">
+                                                <i class="bi bi-file-earmark-pdf-fill me-1"></i> Unduh Sertifikat (PDF)
+                                            </a>
+                                        @else
+                                            <div class="alert alert-warning rounded-3 py-2 px-3 small mb-0">
+                                                <i class="bi bi-clock-history me-1"></i> {{ $event->certificate_unavailable_message }}
+                                            </div>
+                                        @endif
                                     </div>
                                 @endif
                             </div>

@@ -52,11 +52,15 @@
                         </div>
                     </div>
 
-                    @if($event->certificate_enabled)
+                    @if($event->isCertificateDownloadable())
                         <div class="text-center">
                             <a href="{{ route('event.certificate.download', $presence->certificate_token) }}" class="btn btn-isnu-primary rounded-pill px-4 py-2.5 fw-bold shadow-sm">
                                 <i class="bi bi-file-earmark-pdf-fill me-1"></i> Unduh Sertifikat (PDF)
                             </a>
+                        </div>
+                    @elseif($event->certificate_enabled)
+                        <div class="alert alert-warning rounded-3 small text-center mb-0">
+                            <i class="bi bi-clock-history me-1"></i> {{ $event->certificate_unavailable_message }}
                         </div>
                     @endif
                 </div>
