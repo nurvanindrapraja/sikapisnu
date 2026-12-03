@@ -256,6 +256,7 @@ class EventCertificateService
         $organizer = $this->resolveOrganizerAndSigners($event);
 
         $logoDataUri = $this->publicFileToDataUri(public_path('images/logo_isnu.png'));
+        $backgroundDataUri = $this->resolveCertificateBackgroundDataUri();
         $verificationUrl = route('event.certificate.verify', $presence->certificate_token);
         $qrDataUri = $this->generateQrDataUri($verificationUrl);
 
@@ -264,6 +265,7 @@ class EventCertificateService
             'presence' => $presence,
             'formattedEventDate' => $this->formatIndonesianDate($event->event_date),
             'logoDataUri' => $logoDataUri,
+            'backgroundDataUri' => $backgroundDataUri,
             'qrDataUri' => $qrDataUri,
             'verificationUrl' => $verificationUrl,
         ]);
@@ -384,6 +386,100 @@ class EventCertificateService
             'gif' => 'image/gif',
             default => 'image/png',
         };
+    }
+
+    protected function resolveCertificateBackgroundDataUri(): string
+    {
+        $customBg = $this->publicFileToDataUri(public_path('images/certificate_bg.png'));
+        if ($customBg) {
+            return $customBg;
+        }
+
+        // Bangun pola dekoratif berlian halus di sisi kiri & kanan agar latar tidak kosong
+        $sideDiamonds = '';
+        $yPositions = [180, 236, 292, 348, 404, 460, 516, 572];
+        foreach ([34, 62, 1038, 1066] as $x) {
+            foreach ($yPositions as $idx => $y) {
+                $offsetY = ($x === 62 || $x === 1038) ? $y + 28 : $y;
+                if ($offsetY > 600) {
+                    continue;
+                }
+                $r = 4.5;
+                $pts = sprintf(
+                    '%.1f,%.1f %.1f,%.1f %.1f,%.1f %.1f,%.1f',
+                    $x,
+                    $offsetY - $r,
+                    $x + $r,
+                    $offsetY,
+                    $x,
+                    $offsetY + $r,
+                    $x - $r,
+                    $offsetY
+                );
+                $fill = ($idx % 2 === 0) ? '#006837' : '#c5a059';
+                $sideDiamonds .= '<polygon points="'.$pts.'" fill="'.$fill.'" fill-opacity="0.11"/>';
+            }
+        }
+
+        // Garis ornamen radial halus mengelilingi medali tengah
+        $radialLines = '';
+        for ($deg = 0; $deg < 360; $deg += 15) {
+            $rad = deg2rad($deg);
+            $x1 = 550 + cos($rad) * 165;
+            $y1 = 376 + sin($rad) * 165;
+            $x2 = 550 + cos($rad) * 234;
+            $y2 = 376 + sin($rad) * 234;
+            $radialLines .= sprintf(
+                '<line x1="%.1f" y1="%.1f" x2="%.1f" y2="%.1f" stroke="#c5a059" stroke-width="1" stroke-opacity="0.16"/>',
+                $x1,
+                $y1,
+                $x2,
+                $y2
+            );
+        }
+
+        $svg = <<<SVG
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="752" viewBox="0 0 1100 752">
+    <!-- Latar krem gading lembut -->
+    <rect x="0" y="0" width="1100" height="752" fill="#fcfaf2"/>
+
+    <!-- Garis bingkai halus bagian dalam -->
+    <rect x="14" y="14" width="1072" height="724" fill="none" stroke="#006837" stroke-width="1" stroke-opacity="0.14"/>
+    <rect x="20" y="20" width="1060" height="712" fill="none" stroke="#c5a059" stroke-width="0.8" stroke-opacity="0.22"/>
+
+    <!-- Ornamen pita melengkung sudut kiri atas -->
+    <path d="M 0,0 L 340,0 C 235,34 150,95 92,190 C 56,248 28,285 0,315 Z" fill="#006837" fill-opacity="0.08"/>
+    <path d="M 0,0 L 250,0 C 170,28 105,78 58,155 C 32,196 15,222 0,242 Z" fill="#006837" fill-opacity="0.10"/>
+    <path d="M 0,190 C 65,120 148,58 275,0 L 305,0 C 175,62 90,128 0,218 Z" fill="#c5a059" fill-opacity="0.26"/>
+
+    <!-- Ornamen pita melengkung sudut kanan atas -->
+    <path d="M 1100,0 L 760,0 C 865,34 950,95 1008,190 C 1044,248 1072,285 1100,315 Z" fill="#006837" fill-opacity="0.08"/>
+    <path d="M 1100,0 L 850,0 C 930,28 995,78 1042,155 C 1068,196 1085,222 1100,242 Z" fill="#006837" fill-opacity="0.10"/>
+    <path d="M 1100,190 C 1035,120 952,58 825,0 L 795,0 C 925,62 1010,128 1100,218 Z" fill="#c5a059" fill-opacity="0.26"/>
+
+    <!-- Ornamen pita melengkung sudut kanan bawah -->
+    <path d="M 1100,752 L 760,752 C 865,718 950,657 1008,562 C 1044,504 1072,467 1100,437 Z" fill="#006837" fill-opacity="0.08"/>
+    <path d="M 1100,752 L 850,752 C 930,724 995,674 1042,597 C 1068,556 1085,530 1100,510 Z" fill="#006837" fill-opacity="0.10"/>
+    <path d="M 1100,562 C 1035,632 952,694 825,752 L 795,752 C 925,690 1010,624 1100,534 Z" fill="#c5a059" fill-opacity="0.26"/>
+
+    <!-- Ornamen ringan sudut kiri bawah (tetap menjaga kejelasan QR code) -->
+    <path d="M 0,752 L 260,752 C 185,728 120,690 66,625 C 36,590 18,566 0,548 Z" fill="#006837" fill-opacity="0.05"/>
+    <path d="M 0,655 C 58,698 125,728 215,752 L 190,752 C 108,730 48,700 0,668 Z" fill="#c5a059" fill-opacity="0.20"/>
+
+    <!-- Medali geometris islami (Rub el Hizb) halus di tengah -->
+    <circle cx="550" cy="376" r="244" fill="#006837" fill-opacity="0.022" stroke="#c5a059" stroke-width="1.2" stroke-opacity="0.22"/>
+    <circle cx="550" cy="376" r="234" fill="none" stroke="#006837" stroke-width="1" stroke-opacity="0.12"/>
+    {$radialLines}
+    <polygon points="408,234 692,234 692,518 408,518" fill="#006837" fill-opacity="0.022" stroke="#006837" stroke-width="1.2" stroke-opacity="0.10"/>
+    <polygon points="550,175 751,376 550,577 349,376" fill="#c5a059" fill-opacity="0.03" stroke="#c5a059" stroke-width="1.2" stroke-opacity="0.18"/>
+    <circle cx="550" cy="376" r="162" fill="#fcfaf2" fill-opacity="0.55" stroke="#c5a059" stroke-width="1" stroke-opacity="0.20"/>
+
+    <!-- Motif berlian sisi kiri & kanan -->
+    {$sideDiamonds}
+</svg>
+SVG;
+
+        return 'data:image/svg+xml;base64,'.base64_encode($svg);
     }
 
     protected function generateQrDataUri(string $url): ?string
