@@ -549,11 +549,30 @@
 
 <!-- Attendees Presence Table Card -->
 <div class="card border-0 shadow-sm rounded-4">
-    <div class="card-header bg-white border-0 p-3 p-md-4 d-flex justify-content-between align-items-center">
+    <div class="card-header bg-white border-0 p-3 p-md-4 d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-2">
         <div>
-            <h5 class="fw-bold text-dark m-0"><i class="bi bi-people-fill text-success me-2"></i> Daftar Kehadiran Presensi ({{ $presences->total() }} Orang)</h5>
-            <small class="text-muted">Data anggota/pengurus yang telah melakukan presensi kehadiran pada kegiatan ini</small>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <h5 class="fw-bold text-dark m-0"><i class="bi bi-people-fill text-success me-2"></i> Daftar Kehadiran Presensi ({{ $presences->total() }} Orang)</h5>
+                @if($event->certificate_enabled)
+                    <span class="badge bg-warning-subtle text-dark border border-warning-subtle rounded-pill px-2.5 py-1 small">
+                        <i class="bi bi-award-fill text-warning me-1"></i> Sertifikat PDF Aktif
+                    </span>
+                @else
+                    <span class="badge bg-light text-secondary border rounded-pill px-2.5 py-1 small">
+                        Sertifikat Nonaktif
+                    </span>
+                @endif
+            </div>
+            <small class="text-muted">Data anggota/pengurus yang telah melakukan presensi kehadiran beserta sertifikat PDF peserta</small>
         </div>
+        @if($canManageEvent && $presences->total() > 0)
+            <form action="{{ route('admin.events.certificates.generate', $event->id) }}" method="POST" class="flex-shrink-0">
+                @csrf
+                <button type="submit" class="btn btn-sm btn-isnu-primary rounded-pill px-3 fw-semibold shadow-sm">
+                    <i class="bi bi-award-fill me-1"></i> Terbitkan Sertifikat Semua Peserta
+                </button>
+            </form>
+        @endif
     </div>
 
     <div class="card-body p-0">
@@ -568,7 +587,7 @@
                         <th>No. WhatsApp / HP</th>
                         <th>Institusi / PAC</th>
                         <th>Waktu Presensi</th>
-                        <th>IP Address</th>
+                        <th>Sertifikat (PDF)</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -590,7 +609,14 @@
                                 <strong class="d-block text-dark">{{ $p->attended_at->translatedFormat('d M Y') }}</strong>
                                 <small class="text-muted"><i class="bi bi-clock me-1"></i> {{ $p->attended_at->format('H:i:s') }} WIB</small>
                             </td>
-                            <td><code>{{ $p->ip_address ?: '-' }}</code></td>
+                            <td>
+                                @if($p->certificate_number)
+                                    <code class="d-block small text-success mb-1">{{ $p->certificate_number }}</code>
+                                @endif
+                                <a href="{{ route('admin.events.presences.certificate', [$event->id, $p->id]) }}" class="btn btn-sm btn-outline-success rounded-pill px-2.5 py-1 fw-semibold" title="Unduh Sertifikat PDF">
+                                    <i class="bi bi-file-earmark-pdf-fill me-1"></i> Unduh PDF
+                                </a>
+                            </td>
                         </tr>
                     @empty
                         <tr>
@@ -620,7 +646,7 @@
                                 <span class="badge bg-light text-secondary border rounded-pill flex-shrink-0">Tamu / Umum</span>
                             @endif
                         </div>
-                        <div class="bg-light rounded-3 p-2.5 small">
+                        <div class="bg-light rounded-3 p-2.5 small mb-2.5">
                             <div class="d-flex justify-content-between gap-2 mb-1">
                                 <span class="text-muted">Institusi / PAC:</span>
                                 <span class="fw-semibold text-dark text-end">{{ $p->institution_or_pac ?: '-' }}</span>
@@ -633,11 +659,16 @@
                                 <span class="text-muted">Waktu Hadir:</span>
                                 <span class="fw-semibold text-dark text-end">{{ $p->attended_at->translatedFormat('d M Y') }}, {{ $p->attended_at->format('H:i:s') }} WIB</span>
                             </div>
-                            <div class="d-flex justify-content-between gap-2">
-                                <span class="text-muted">IP Address:</span>
-                                <code>{{ $p->ip_address ?: '-' }}</code>
-                            </div>
+                            @if($p->certificate_number)
+                                <div class="d-flex justify-content-between gap-2">
+                                    <span class="text-muted">No. Sertifikat:</span>
+                                    <code class="text-success text-end">{{ $p->certificate_number }}</code>
+                                </div>
+                            @endif
                         </div>
+                        <a href="{{ route('admin.events.presences.certificate', [$event->id, $p->id]) }}" class="btn btn-sm btn-outline-success rounded-pill w-100 fw-semibold">
+                            <i class="bi bi-file-earmark-pdf-fill me-1"></i> Unduh Sertifikat (PDF)
+                        </a>
                     </div>
                 </div>
             @empty
@@ -809,6 +840,16 @@
                         <div class="col-md-6" x-show="rsvpEnabled">
                             <label class="form-label fw-semibold">Batas Akhir Konfirmasi <span class="text-secondary small fw-normal">(Opsional)</span></label>
                             <input type="datetime-local" name="rsvp_deadline_at" class="form-control" value="{{ $event->rsvp_deadline_at ? $event->rsvp_deadline_at->format('Y-m-d\TH:i') : '' }}">
+                        </div>
+
+                        <div class="col-md-6 d-flex align-items-center">
+                            <input type="hidden" name="certificate_enabled" value="0">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" role="switch" id="editEventCertificateEnabled" name="certificate_enabled" value="1" {{ $event->certificate_enabled ? 'checked' : '' }}>
+                                <label class="form-check-label fw-semibold" for="editEventCertificateEnabled">
+                                    Sediakan Sertifikat Peserta (PDF)
+                                </label>
+                            </div>
                         </div>
 
                         <div class="col-md-6">

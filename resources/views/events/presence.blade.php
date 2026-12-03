@@ -34,6 +34,20 @@
                             <h5 class="fw-bold text-dark mb-1">Presensi Berhasil Diterima!</h5>
                             <p class="text-secondary small mb-3">{{ session('success') }}</p>
 
+                            @if($event->certificate_enabled && $certificatePresence && $certificatePresence->certificate_token)
+                                <div class="bg-white p-3 rounded-3 border border-success-subtle mt-3 text-center">
+                                    <div class="small text-muted mb-1">
+                                        <i class="bi bi-award-fill text-warning me-1"></i> Sertifikat Peserta Siap Diunduh
+                                    </div>
+                                    <div class="fw-bold text-dark small mb-2">
+                                        No. Sertifikat: <code class="text-success">{{ $certificatePresence->certificate_number }}</code>
+                                    </div>
+                                    <a href="{{ route('event.certificate.download', $certificatePresence->certificate_token) }}" class="btn btn-isnu-primary btn-sm w-100 rounded-pill fw-bold py-2 shadow-sm">
+                                        <i class="bi bi-file-earmark-pdf-fill me-1"></i> Unduh Sertifikat (PDF)
+                                    </a>
+                                </div>
+                            @endif
+
                             @if($event->method === 'daring' && $event->meeting_link)
                                 <div class="bg-white p-3 rounded-3 border mt-3 text-start">
                                     <small class="text-muted d-block fw-semibold mb-1"><i class="bi bi-camera-video-fill text-primary me-1"></i> Link Virtual Meeting Daring:</small>
@@ -46,9 +60,19 @@
                     @endif
 
                     @if(session('info'))
-                        <div class="alert alert-info rounded-4 p-3 mb-4 d-flex align-items-center gap-2">
-                            <i class="bi bi-info-circle-fill fs-4 text-info"></i>
-                            <div class="small fw-semibold text-dark">{{ session('info') }}</div>
+                        <div class="alert alert-info rounded-4 p-3 mb-4">
+                            <div class="d-flex align-items-center gap-2">
+                                <i class="bi bi-info-circle-fill fs-4 text-info"></i>
+                                <div class="small fw-semibold text-dark">{{ session('info') }}</div>
+                            </div>
+                            @if($event->certificate_enabled && $certificatePresence && $certificatePresence->certificate_token)
+                                <div class="mt-3 pt-2 border-top border-info-subtle d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-2">
+                                    <small class="text-dark">No. Sertifikat: <code class="fw-bold">{{ $certificatePresence->certificate_number }}</code></small>
+                                    <a href="{{ route('event.certificate.download', $certificatePresence->certificate_token) }}" class="btn btn-sm btn-isnu-primary rounded-pill px-3 fw-bold">
+                                        <i class="bi bi-file-earmark-pdf-fill me-1"></i> Unduh Sertifikat (PDF)
+                                    </a>
+                                </div>
+                            @endif
                         </div>
                     @endif
 
@@ -82,7 +106,18 @@
                             </div>
                             <h4 class="fw-bold text-dark mb-2">Acara Telah Selesai</h4>
                             <p class="text-secondary mb-4 px-md-3">Masa akses presensi kehadiran untuk kegiatan ini telah berakhir pada <strong>{{ $event->presence_end_at->translatedFormat('d F Y H:i') }} WIB</strong>.</p>
-                            
+
+                            @if($event->certificate_enabled && $certificatePresence && $certificatePresence->certificate_token)
+                                <div class="alert alert-success rounded-4 p-4 mb-3 border-success shadow-sm">
+                                    <i class="bi bi-award-fill text-warning fs-1 d-block mb-1"></i>
+                                    <h6 class="fw-bold text-dark mb-1">Sertifikat Kehadiran Anda Tersedia</h6>
+                                    <p class="small text-secondary mb-2">No. Sertifikat: <code class="text-success fw-bold">{{ $certificatePresence->certificate_number }}</code></p>
+                                    <a href="{{ route('event.certificate.download', $certificatePresence->certificate_token) }}" class="btn btn-isnu-primary rounded-pill px-4 py-2 fw-bold shadow-sm">
+                                        <i class="bi bi-file-earmark-pdf-fill me-1"></i> Unduh Sertifikat (PDF)
+                                    </a>
+                                </div>
+                            @endif
+
                             <div class="alert alert-secondary rounded-3 small m-0">
                                 Terima kasih atas partisipasi dan kehadiran Bapak/Ibu/Rekan-rekan dalam kegiatan ini.
                             </div>
@@ -94,7 +129,15 @@
                             <div class="alert alert-success rounded-4 text-center p-4 mb-4">
                                 <i class="bi bi-check-circle-fill text-success fs-1 d-block mb-2"></i>
                                 <h5 class="fw-bold text-dark">Anda Sudah Melakukan Presensi</h5>
-                                <p class="text-muted small m-0">Kehadiran Anda telah tercatat dalam sistem SIKAP ISNU Kota Surabaya.</p>
+                                <p class="text-muted small mb-0">Kehadiran Anda telah tercatat dalam sistem SIKAP ISNU Kota Surabaya.</p>
+                                @if($event->certificate_enabled && $certificatePresence && $certificatePresence->certificate_token)
+                                    <div class="mt-3 pt-3 border-top border-success-subtle">
+                                        <div class="small text-dark mb-2">No. Sertifikat: <code class="fw-bold text-success">{{ $certificatePresence->certificate_number }}</code></div>
+                                        <a href="{{ route('event.certificate.download', $certificatePresence->certificate_token) }}" class="btn btn-isnu-primary rounded-pill px-4 py-2 fw-bold shadow-sm">
+                                            <i class="bi bi-file-earmark-pdf-fill me-1"></i> Unduh Sertifikat (PDF)
+                                        </a>
+                                    </div>
+                                @endif
                             </div>
                         @else
                             <form action="{{ route('event.presence.submit', $event->unique_code) }}" method="POST" x-data="{ loading: false }" @submit="loading = true">

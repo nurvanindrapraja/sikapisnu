@@ -8,6 +8,7 @@ use App\Models\EventRsvp;
 use App\Models\Member;
 use App\Models\Pac;
 use App\Models\User;
+use App\Services\EventCertificateService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -79,17 +80,43 @@ class EventPresenceController extends Controller
         $user = Auth::user();
         [$member, $defaultInstitution] = $this->resolveAuthenticatedMemberContext($user);
 
-        $alreadyAttended = false;
-        if ($user && $member) {
-            $alreadyAttended = EventPresence::where('event_id', $event->id)
+        $existingPresence = null;
+        if ($user) {
+            $existingPresence = EventPresence::where('event_id', $event->id)
                 ->where(function ($q) use ($user, $member) {
-                    $q->where('member_id', $member->id)
-                        ->orWhere('user_id', $user->id);
+                    if ($member) {
+                        $q->where('member_id', $member->id)
+                            ->orWhere('user_id', $user->id);
+                    } else {
+                        $q->where('user_id', $user->id);
+                    }
                 })
-                ->exists();
+                ->first();
         }
 
-        return view('events.presence', compact('event', 'status', 'message', 'user', 'member', 'alreadyAttended', 'defaultInstitution'));
+        $alreadyAttended = $existingPresence !== null;
+
+        $certificatePresence = $existingPresence;
+        if (! $certificatePresence && session('certificate_token')) {
+            $certificatePresence = EventPresence::where('event_id', $event->id)
+                ->where('certificate_token', session('certificate_token'))
+                ->first();
+        }
+
+        if ($certificatePresence && $event->certificate_enabled && (empty($certificatePresence->certificate_number) || empty($certificatePresence->certificate_token))) {
+            $certificatePresence = app(EventCertificateService::class)->issueCertificate($certificatePresence);
+        }
+
+        return view('events.presence', compact(
+            'event',
+            'status',
+            'message',
+            'user',
+            'member',
+            'alreadyAttended',
+            'defaultInstitution',
+            'certificatePresence'
+        ));
     }
 
     public function submitPresence(Request $request, $code)
@@ -114,38 +141,40 @@ class EventPresenceController extends Controller
         ]);
 
         // 3. Prevent Double Submissions
+        $existingPresence = null;
         if ($member) {
-            $exists = EventPresence::where('event_id', $event->id)->where('member_id', $member->id)->exists();
-            if ($exists) {
-                return back()->with('info', 'Anda sudah melakukan presensi untuk kegiatan ini sebelumnya.');
-            }
+            $existingPresence = EventPresence::where('event_id', $event->id)->where('member_id', $member->id)->first();
         } elseif ($user) {
-            $exists = EventPresence::where('event_id', $event->id)->where('user_id', $user->id)->exists();
-            if ($exists) {
-                return back()->with('info', 'Anda sudah melakukan presensi untuk kegiatan ini sebelumnya.');
-            }
-        } else {
-            // Unauthenticated guest check by phone / member number in same event
-            if (! empty($validated['phone']) || ! empty($validated['nik_or_member_number'])) {
-                $exists = EventPresence::where('event_id', $event->id)
-                    ->where(function ($q) use ($validated) {
-                        if (! empty($validated['phone'])) {
-                            $q->where('phone', $validated['phone']);
-                        }
-                        if (! empty($validated['nik_or_member_number'])) {
-                            $q->orWhere('nik_or_member_number', $validated['nik_or_member_number']);
-                        }
-                    })
-                    ->exists();
+            $existingPresence = EventPresence::where('event_id', $event->id)->where('user_id', $user->id)->first();
+        } elseif (! empty($validated['phone']) || ! empty($validated['nik_or_member_number'])) {
+            $existingPresence = EventPresence::where('event_id', $event->id)
+                ->where(function ($q) use ($validated) {
+                    if (! empty($validated['phone'])) {
+                        $q->where('phone', $validated['phone']);
+                    }
+                    if (! empty($validated['nik_or_member_number'])) {
+                        $q->orWhere('nik_or_member_number', $validated['nik_or_member_number']);
+                    }
+                })
+                ->first();
+        }
 
-                if ($exists) {
-                    return back()->with('info', 'Presensi dengan nomor HP / Anggota tersebut sudah tercatat sebelumnya.');
-                }
+        if ($existingPresence) {
+            if ($event->certificate_enabled) {
+                $existingPresence = app(EventCertificateService::class)->issueCertificate($existingPresence);
             }
+
+            $msg = ($member || $user)
+                ? 'Anda sudah melakukan presensi untuk kegiatan ini sebelumnya.'
+                : 'Presensi dengan nomor HP / Anggota tersebut sudah tercatat sebelumnya.';
+
+            return redirect()->route('event.presence.show', $code)
+                ->with('info', $msg)
+                ->with('certificate_token', $existingPresence->certificate_token);
         }
 
         // 4. Create Presence Record
-        EventPresence::create([
+        $presence = EventPresence::create([
             'event_id' => $event->id,
             'member_id' => $member?->id,
             'user_id' => $user?->id,
@@ -158,7 +187,39 @@ class EventPresenceController extends Controller
             'ip_address' => $request->ip(),
         ]);
 
-        return redirect()->route('event.presence.show', $code)->with('success', 'Presensi kehadiran Anda telah berhasil disimpan!');
+        if ($event->certificate_enabled) {
+            $presence = app(EventCertificateService::class)->issueCertificate($presence);
+        }
+
+        return redirect()->route('event.presence.show', $code)
+            ->with('success', 'Presensi kehadiran Anda telah berhasil disimpan!')
+            ->with('certificate_token', $presence->certificate_token);
+    }
+
+    public function downloadCertificate(string $token, EventCertificateService $certificateService)
+    {
+        $presence = EventPresence::with('event')->where('certificate_token', $token)->firstOrFail();
+
+        if (! $presence->event || ! $presence->event->certificate_enabled) {
+            abort(404, 'Sertifikat tidak tersedia untuk kegiatan ini.');
+        }
+
+        $pdf = $certificateService->generatePdf($presence);
+
+        return $pdf->download($certificateService->buildDownloadFilename($presence));
+    }
+
+    public function verifyCertificate(string $token, EventCertificateService $certificateService)
+    {
+        $presence = EventPresence::with('event')->where('certificate_token', $token)->firstOrFail();
+
+        if (! $presence->event) {
+            abort(404);
+        }
+
+        $data = $certificateService->buildViewData($presence);
+
+        return view('events.certificate_verify', $data);
     }
 
     public function showRsvpForm(string $code)

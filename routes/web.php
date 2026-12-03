@@ -55,11 +55,13 @@ Route::get('/verify/{qr_token}', [VerificationController::class, 'verify'])->nam
 Route::get('/card/{qr_token}', [VerificationController::class, 'verify']);
 Route::get('/qr-code/{qr_token}.png', [VerificationController::class, 'qrImage'])->name('verify.qr');
 
-// Public Event Presensi & Konfirmasi Kehadiran (RSVP) Routes
+// Public Event Presensi, Konfirmasi Kehadiran (RSVP) & Sertifikat Routes
 Route::get('/presensi/{code}', [EventPresenceController::class, 'showPresenceForm'])->name('event.presence.show');
 Route::post('/presensi/{code}', [EventPresenceController::class, 'submitPresence'])->name('event.presence.submit');
 Route::get('/konfirmasi/{code}', [EventPresenceController::class, 'showRsvpForm'])->name('event.rsvp.show');
 Route::post('/konfirmasi/{code}', [EventPresenceController::class, 'submitRsvp'])->name('event.rsvp.submit');
+Route::get('/sertifikat/{token}', [EventPresenceController::class, 'downloadCertificate'])->name('event.certificate.download');
+Route::get('/sertifikat/verifikasi/{token}', [EventPresenceController::class, 'verifyCertificate'])->name('event.certificate.verify');
 
 // 2. Auth Routes
 Route::get('/login', [AuthController::class, 'showLoginForm'])->name('login');
@@ -235,6 +237,8 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::delete('/events/{id}/photo/{index}', [AdminEvent::class, 'deletePhoto'])->name('events.delete_photo');
     Route::post('/events/{id}/media-links', [AdminEvent::class, 'addMediaLink'])->name('events.media_links.store');
     Route::delete('/events/{id}/media-links/{index}', [AdminEvent::class, 'deleteMediaLink'])->name('events.media_links.destroy');
+    Route::post('/events/{id}/certificates/generate', [AdminEvent::class, 'generateCertificates'])->name('events.certificates.generate');
+    Route::get('/events/{id}/presences/{presenceId}/certificate', [AdminEvent::class, 'downloadCertificate'])->name('events.presences.certificate');
     Route::delete('/events/{id}', [AdminEvent::class, 'destroy'])->name('events.destroy');
 
     // Laporan & Export

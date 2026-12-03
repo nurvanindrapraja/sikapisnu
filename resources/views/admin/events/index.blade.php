@@ -417,6 +417,17 @@
                             <div class="form-text small text-muted">Kosongkan jika konfirmasi dibuka hingga kegiatan selesai/dibatalkan.</div>
                         </div>
 
+                        <div class="col-md-6 d-flex align-items-center">
+                            <input type="hidden" name="certificate_enabled" value="0">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" role="switch" id="addEventCertificateEnabled" name="certificate_enabled" value="1" checked :disabled="loading">
+                                <label class="form-check-label fw-semibold" for="addEventCertificateEnabled">
+                                    Sediakan Sertifikat Peserta (PDF)
+                                </label>
+                                <div class="form-text small text-muted">Peserta yang mengisi presensi otomatis mendapatkan nomor &amp; file PDF sertifikat.</div>
+                            </div>
+                        </div>
+
                         <div class="col-md-6">
                             <label class="form-label fw-semibold">Status Kegiatan <span class="text-danger">*</span></label>
                             <select name="status" class="form-select" required :disabled="loading">

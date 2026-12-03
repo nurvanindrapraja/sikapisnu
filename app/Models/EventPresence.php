@@ -22,10 +22,14 @@ class EventPresence extends Model
         'notes',
         'attended_at',
         'ip_address',
+        'certificate_number',
+        'certificate_token',
+        'certificate_issued_at',
     ];
 
     protected $casts = [
         'attended_at' => 'datetime',
+        'certificate_issued_at' => 'datetime',
     ];
 
     public function event()

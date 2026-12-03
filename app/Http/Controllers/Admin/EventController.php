@@ -13,6 +13,7 @@ use App\Models\Program;
 use App\Models\Section;
 use App\Models\User;
 use App\Models\Workgroup;
+use App\Services\EventCertificateService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
@@ -407,10 +408,12 @@ class EventController extends Controller
             'presence_end_at' => 'required|date|after_or_equal:presence_start_at',
             'rsvp_enabled' => 'nullable|boolean',
             'rsvp_deadline_at' => 'nullable|date',
+            'certificate_enabled' => 'nullable|boolean',
             'status' => 'required|in:planned,completed,cancelled',
         ]);
 
         $validated['rsvp_enabled'] = $request->has('rsvp_enabled') ? $request->boolean('rsvp_enabled') : true;
+        $validated['certificate_enabled'] = $request->has('certificate_enabled') ? $request->boolean('certificate_enabled') : true;
 
         if (! empty($validated['program_id']) && empty($validated['section_id']) && empty($validated['workgroup_id'])) {
             $prog = Program::find($validated['program_id']);
@@ -519,6 +522,7 @@ class EventController extends Controller
             'presence_end_at' => 'required|date|after_or_equal:presence_start_at',
             'rsvp_enabled' => 'nullable|boolean',
             'rsvp_deadline_at' => 'nullable|date',
+            'certificate_enabled' => 'nullable|boolean',
             'status' => 'required|in:planned,completed,cancelled',
         ]);
 
@@ -526,6 +530,12 @@ class EventController extends Controller
             $validated['rsvp_enabled'] = $request->boolean('rsvp_enabled');
         } else {
             unset($validated['rsvp_enabled']);
+        }
+
+        if ($request->has('certificate_enabled')) {
+            $validated['certificate_enabled'] = $request->boolean('certificate_enabled');
+        } else {
+            unset($validated['certificate_enabled']);
         }
 
         if (! empty($validated['program_id']) && empty($validated['section_id']) && empty($validated['workgroup_id'])) {
@@ -719,6 +729,51 @@ class EventController extends Controller
         }
 
         return back()->with('success', 'Tautan pemberitaan media online berhasil dihapus.');
+    }
+
+    public function generateCertificates(Request $request, int $id, EventCertificateService $certificateService)
+    {
+        $event = Event::findOrFail($id);
+
+        if (! auth()->user()->canManageEvent($event)) {
+            abort(403, 'Anda tidak memiliki hak akses untuk menerbitkan sertifikat pada kegiatan ini.');
+        }
+
+        if (! $event->certificate_enabled) {
+            $event->certificate_enabled = true;
+            $event->save();
+        }
+
+        $issuedCount = $certificateService->issueCertificatesForEvent($event);
+
+        AuditLog::record(auth()->id(), 'Terbitkan Sertifikat Kegiatan', "Menerbitkan {$issuedCount} sertifikat peserta untuk kegiatan: {$event->title}");
+
+        $message = $issuedCount > 0
+            ? "{$issuedCount} nomor sertifikat baru berhasil diterbitkan dan siap diunduh dalam format PDF."
+            : 'Seluruh peserta presensi pada kegiatan ini telah memiliki nomor sertifikat dan siap diunduh (PDF).';
+
+        return back()->with('success', $message);
+    }
+
+    public function downloadCertificate(int $id, int $presenceId, EventCertificateService $certificateService)
+    {
+        $event = Event::with(['section.pac', 'workgroup.pac', 'program.section.pac', 'program.workgroup.pac'])->findOrFail($id);
+
+        $user = auth()->user();
+        $isPacScoped = $user->isOfficerPac() && ! ($user->isSuperAdmin() || $user->isAdminKota() || $user->role === 'admin');
+        if ($isPacScoped) {
+            $pacId = (int) $user->getManagedPacId();
+            $eventPacId = $event->section?->pac_id ?? $event->workgroup?->pac_id;
+            if ($eventPacId !== null && (int) $eventPacId !== $pacId) {
+                abort(403, 'Anda hanya dapat mengunduh sertifikat kegiatan di wilayah PAC Anda.');
+            }
+        }
+
+        $presence = $event->presences()->findOrFail($presenceId);
+
+        $pdf = $certificateService->generatePdf($presence);
+
+        return $pdf->download($certificateService->buildDownloadFilename($presence));
     }
 
     public function destroy(Request $request, $id)
