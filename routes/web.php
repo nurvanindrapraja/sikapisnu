@@ -238,6 +238,7 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::post('/events/{id}/media-links', [AdminEvent::class, 'addMediaLink'])->name('events.media_links.store');
     Route::delete('/events/{id}/media-links/{index}', [AdminEvent::class, 'deleteMediaLink'])->name('events.media_links.destroy');
     Route::post('/events/{id}/certificates/generate', [AdminEvent::class, 'generateCertificates'])->name('events.certificates.generate');
+    Route::get('/events/{id}/certificate/preview', [AdminEvent::class, 'previewCertificate'])->name('events.certificate.preview');
     Route::get('/events/{id}/presences/{presenceId}/certificate', [AdminEvent::class, 'downloadCertificate'])->name('events.presences.certificate');
     Route::delete('/events/{id}', [AdminEvent::class, 'destroy'])->name('events.destroy');
 

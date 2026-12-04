@@ -6,6 +6,7 @@
 @section('content')
 @php
     $canManageEvent = auth()->user()->canManageEvent($event);
+    $canPreviewCertificate = auth()->user()->canPreviewEventCertificate($event) && $event->certificate_enabled;
     $mediaLinks = is_array($event->media_links) ? $event->media_links : [];
 @endphp
 <div class="mb-4">
@@ -142,6 +143,37 @@
                         </div>
                     @endif
                 </div>
+
+                @if($canPreviewCertificate)
+                    <!-- Preview Contoh Sertifikat Kegiatan (Khusus Admin, Ketua, dan Sekretaris) -->
+                    <div class="d-flex flex-column flex-md-row align-items-start align-items-md-center justify-content-between gap-3 bg-success-subtle bg-opacity-50 border border-success-subtle rounded-4 p-3 mb-4">
+                        <div class="d-flex align-items-center gap-3">
+                            <div class="bg-success text-white rounded-circle d-flex align-items-center justify-content-center flex-shrink-0 shadow-sm" style="width: 42px; height: 42px;">
+                                <i class="bi bi-award-fill fs-5 text-warning"></i>
+                            </div>
+                            <div>
+                                <strong class="text-dark d-block">Sertifikat Kegiatan Peserta (PDF)</strong>
+                                <small class="text-secondary">
+                                    Pratinjau contoh desain, kop penyelenggara, tanda tangan Ketua &amp; Sekretaris, serta stempel resmi sebelum diunduh peserta.
+                                </small>
+                            </div>
+                        </div>
+                        <div class="d-flex flex-wrap gap-2 flex-shrink-0">
+                            <button type="button"
+                                    class="btn btn-sm btn-isnu-primary rounded-pill px-3 fw-semibold shadow-sm"
+                                    data-bs-toggle="modal"
+                                    data-bs-target="#modalPreviewCertificate">
+                                <i class="bi bi-eye-fill me-1"></i> Preview Contoh Sertifikat
+                            </button>
+                            <a href="{{ route('admin.events.certificate.preview', $event->id) }}"
+                               target="_blank"
+                               class="btn btn-sm btn-outline-success rounded-pill px-3 fw-semibold"
+                               title="Buka Preview PDF di Tab Baru">
+                                <i class="bi bi-box-arrow-up-right me-1"></i> Tab Baru
+                            </a>
+                        </div>
+                    </div>
+                @endif
 
                 <!-- LPJ & Documentation Section -->
                 <div class="border-top pt-4">
@@ -569,14 +601,24 @@
             </div>
             <small class="text-muted">Data anggota/pengurus yang telah melakukan presensi kehadiran beserta sertifikat PDF peserta</small>
         </div>
-        @if($canManageEvent && $presences->total() > 0)
-            <form action="{{ route('admin.events.certificates.generate', $event->id) }}" method="POST" class="flex-shrink-0">
-                @csrf
-                <button type="submit" class="btn btn-sm btn-isnu-primary rounded-pill px-3 fw-semibold shadow-sm">
-                    <i class="bi bi-award-fill me-1"></i> Terbitkan Sertifikat Semua Peserta
+        <div class="d-flex flex-wrap align-items-center gap-2 flex-shrink-0">
+            @if($canPreviewCertificate)
+                <button type="button"
+                        class="btn btn-sm btn-outline-success rounded-pill px-3 fw-semibold"
+                        data-bs-toggle="modal"
+                        data-bs-target="#modalPreviewCertificate">
+                    <i class="bi bi-eye-fill me-1"></i> Preview Contoh Sertifikat
                 </button>
-            </form>
-        @endif
+            @endif
+            @if($canManageEvent && $presences->total() > 0)
+                <form action="{{ route('admin.events.certificates.generate', $event->id) }}" method="POST" class="m-0">
+                    @csrf
+                    <button type="submit" class="btn btn-sm btn-isnu-primary rounded-pill px-3 fw-semibold shadow-sm">
+                        <i class="bi bi-award-fill me-1"></i> Terbitkan Sertifikat Semua Peserta
+                    </button>
+                </form>
+            @endif
+        </div>
     </div>
 
     <div class="card-body p-0">
@@ -989,5 +1031,92 @@
         </div>
     </div>
 </div>
+@endif
+
+@if($canPreviewCertificate)
+<!-- Modal Preview Contoh Sertifikat Kegiatan -->
+<div class="modal fade" id="modalPreviewCertificate" tabindex="-1" aria-labelledby="modalPreviewCertificateLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+            <div class="modal-header bg-isnu text-white border-0 py-3 px-4">
+                <h6 class="modal-title fw-bold d-flex align-items-center gap-2 m-0" id="modalPreviewCertificateLabel">
+                    <i class="bi bi-award-fill text-warning fs-5"></i>
+                    <span>Preview Contoh Sertifikat Kegiatan</span>
+                </h6>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-0 position-relative" style="min-height: 75vh; background-color: #eef2f0;">
+                <div id="certificatePreviewLoading" class="position-absolute top-0 start-0 w-100 h-100 d-flex flex-column align-items-center justify-content-center bg-light bg-opacity-75" style="z-index: 5;">
+                    <div class="spinner-border text-success mb-2" role="status">
+                        <span class="visually-hidden">Memuat...</span>
+                    </div>
+                    <small class="text-muted fw-semibold">Menyiapkan pratinjau sertifikat PDF...</small>
+                </div>
+                <iframe id="certificatePreviewIframe"
+                        data-preview-url="{{ route('admin.events.certificate.preview', $event->id) }}"
+                        src="about:blank"
+                        class="w-100 border-0 d-block"
+                        style="height: 75vh; background: #eef2f0;"
+                        title="Preview Contoh Sertifikat Kegiatan"></iframe>
+            </div>
+            <div class="modal-footer bg-light border-0 px-4 py-3 d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-2">
+                <small class="text-muted">
+                    <i class="bi bi-info-circle me-1"></i>
+                    Nama peserta dan nomor sertifikat pada tampilan ini merupakan contoh pratinjau.
+                </small>
+                <div class="d-flex flex-wrap gap-2">
+                    <a href="{{ route('admin.events.certificate.preview', $event->id) }}"
+                       target="_blank"
+                       class="btn btn-sm btn-outline-secondary rounded-pill px-3 fw-semibold">
+                        <i class="bi bi-box-arrow-up-right me-1"></i> Buka di Tab Baru
+                    </a>
+                    <a href="{{ route('admin.events.certificate.preview', [$event->id, 'download' => 1]) }}"
+                       class="btn btn-sm btn-outline-success rounded-pill px-3 fw-semibold">
+                        <i class="bi bi-download me-1"></i> Unduh Contoh PDF
+                    </a>
+                    <button type="button" class="btn btn-sm btn-secondary rounded-pill px-3" data-bs-dismiss="modal">Tutup</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@push('scripts')
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const modalEl = document.getElementById('modalPreviewCertificate');
+        const iframe = document.getElementById('certificatePreviewIframe');
+        const loading = document.getElementById('certificatePreviewLoading');
+
+        if (!modalEl || !iframe) {
+            return;
+        }
+
+        modalEl.addEventListener('show.bs.modal', function () {
+            const url = iframe.getAttribute('data-preview-url');
+            if (!url) {
+                return;
+            }
+            if (loading) {
+                loading.classList.remove('d-none');
+            }
+            iframe.src = url + (url.includes('?') ? '&' : '?') + '_t=' + Date.now();
+        });
+
+        iframe.addEventListener('load', function () {
+            if (iframe.src && iframe.src !== 'about:blank' && loading) {
+                loading.classList.add('d-none');
+            }
+        });
+
+        modalEl.addEventListener('hidden.bs.modal', function () {
+            iframe.src = 'about:blank';
+            if (loading) {
+                loading.classList.remove('d-none');
+            }
+        });
+    });
+</script>
+@endpush
 @endif
 @endsection

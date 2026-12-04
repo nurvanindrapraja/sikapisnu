@@ -276,6 +276,73 @@ class EventCertificateService
     }
 
     /**
+     * Menyusun payload contoh (in-memory, tanpa menyimpan ke database) untuk preview sertifikat kegiatan.
+     *
+     * @return array<string, mixed>
+     */
+    public function buildSampleViewData(Event $event): array
+    {
+        $event->loadMissing(['section.pac', 'workgroup.pac', 'program.section.pac', 'program.workgroup.pac']);
+        $organizer = $this->resolveOrganizerAndSigners($event);
+
+        $pac = $this->resolveOrganizerPac($event);
+        $date = $event->event_date ? Carbon::parse($event->event_date) : now();
+        $romanMonth = Letter::getRomanMonth((int) $date->format('n'));
+        $year = $date->format('Y');
+
+        if ($pac) {
+            $rawCode = ! empty($pac->code)
+                ? (string) $pac->code
+                : 'PAC-'.Str::slug((string) ($pac->kecamatan ?: $pac->name), '');
+            $orgCode = strtoupper(preg_replace('/[^A-Za-z0-9\-]/', '', $rawCode) ?: 'PAC-ISNU');
+        } else {
+            $orgCode = 'PC-ISNU-SBY';
+        }
+
+        $samplePresence = new EventPresence([
+            'name' => 'Nama Peserta Contoh, S.Pd., M.Pd.',
+            'institution_or_pac' => $organizer['organizer_short'] ?? 'PC ISNU Kota Surabaya',
+            'certificate_number' => "001/SERT/{$orgCode}/{$romanMonth}/{$year}",
+            'certificate_token' => 'contoh-verifikasi-sertifikat',
+            'certificate_issued_at' => now(),
+            'attended_at' => $date,
+        ]);
+        $samplePresence->setRelation('event', $event);
+
+        $logoDataUri = $this->publicFileToDataUri(public_path('images/logo_isnu.png'));
+        $backgroundDataUri = $this->resolveCertificateBackgroundDataUri();
+        $verificationUrl = route('event.certificate.verify', $samplePresence->certificate_token);
+        $qrDataUri = $this->generateQrDataUri($verificationUrl);
+
+        return array_merge($organizer, [
+            'event' => $event,
+            'presence' => $samplePresence,
+            'formattedEventDate' => $this->formatIndonesianDate($event->event_date),
+            'logoDataUri' => $logoDataUri,
+            'backgroundDataUri' => $backgroundDataUri,
+            'qrDataUri' => $qrDataUri,
+            'verificationUrl' => $verificationUrl,
+            'isPreview' => true,
+        ]);
+    }
+
+    /**
+     * Generate file PDF contoh sertifikat untuk preview (A4 Landscape, tanpa menulis ke database).
+     */
+    public function generateSamplePdf(Event $event): DomPdfInstance
+    {
+        $data = $this->buildSampleViewData($event);
+
+        return Pdf::loadView('pdf.event_certificate', $data)
+            ->setPaper('a4', 'landscape')
+            ->setOptions([
+                'isHtml5ParserEnabled' => true,
+                'isRemoteEnabled' => false,
+                'defaultFont' => 'DejaVu Serif',
+            ]);
+    }
+
+    /**
      * Generate file PDF sertifikat (A4 Landscape).
      */
     public function generatePdf(EventPresence $presence): DomPdfInstance

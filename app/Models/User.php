@@ -339,6 +339,39 @@ class User extends Authenticatable
     }
 
     /**
+     * Memeriksa apakah user berhak melihat preview contoh sertifikat kegiatan.
+     * Hak akses: Admin (Super Admin / Admin Kota / Admin / Admin PAC pada wilayahnya),
+     * Ketua (PC / PAC pada wilayahnya), dan Sekretaris (PC / PAC pada wilayahnya).
+     */
+    public function canPreviewEventCertificate(?Event $event = null): bool
+    {
+        if ($this->isSuperAdmin() || $this->isAdminKota() || $this->role === 'admin') {
+            return true;
+        }
+
+        if ($this->isKetuaOrSekretarisPc()) {
+            return true;
+        }
+
+        if ($this->isAdminPac() || $this->isKetuaOrSekretarisPac()) {
+            if (! $event) {
+                return true;
+            }
+
+            $event->loadMissing(['section', 'workgroup', 'program.section', 'program.workgroup']);
+            $managedPacId = (int) $this->getManagedPacId();
+            $eventPacId = $event->section?->pac_id
+                ?? $event->workgroup?->pac_id
+                ?? $event->program?->section?->pac_id
+                ?? $event->program?->workgroup?->pac_id;
+
+            return $managedPacId > 0 && $eventPacId !== null && (int) $eventPacId === $managedPacId;
+        }
+
+        return false;
+    }
+
+    /**
      * Memeriksa apakah user adalah Wakil Ketua atau Wakil Sekretaris.
      */
     public function isWakilPengurus(): bool

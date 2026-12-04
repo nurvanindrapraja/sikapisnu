@@ -260,6 +260,110 @@ class EventCertificateTest extends TestCase
         $this->assertNotEquals($p1->fresh()->certificate_number, $p2->fresh()->certificate_number);
     }
 
+    public function test_admin_ketua_and_sekretaris_can_preview_sample_certificate_from_event_detail(): void
+    {
+        Storage::fake('public');
+
+        $admin = User::factory()->create(['role' => 'admin']);
+        $ketuaPc = $this->createOfficerUser('Ketua', 'Kota', null, null, 'Ketua PC Preview');
+        $sekretarisPc = $this->createOfficerUser('Sekretaris', 'Kota', null, null, 'Sekretaris PC Preview');
+        $bendaharaPc = $this->createOfficerUser('Bendahara', 'Kota', null, null, 'Bendahara PC Preview');
+
+        $mwcA = Mwc::create(['name' => 'MWCNU Sukolilo', 'code' => 'MWC-SUKOLILO']);
+        $mwcB = Mwc::create(['name' => 'MWCNU Rungkut', 'code' => 'MWC-RUNGKUT']);
+        $pacA = Pac::create(['mwc_id' => $mwcA->id, 'name' => 'PAC ISNU Sukolilo', 'kecamatan' => 'Sukolilo', 'code' => 'PAC-SUKOLILO']);
+        $pacB = Pac::create(['mwc_id' => $mwcB->id, 'name' => 'PAC ISNU Rungkut', 'kecamatan' => 'Rungkut', 'code' => 'PAC-RUNGKUT']);
+        $ketuaPacA = $this->createOfficerUser('Ketua', 'PAC', $pacA->id, null, 'Ketua PAC Sukolilo');
+        $sekretarisPacA = $this->createOfficerUser('Sekretaris', 'PAC', $pacA->id, null, 'Sekretaris PAC Sukolilo');
+        $ketuaPacB = $this->createOfficerUser('Ketua', 'PAC', $pacB->id, null, 'Ketua PAC Rungkut');
+
+        $sectionPc = Section::create(['level' => 'PC ISNU', 'name' => 'Seksi Riset']);
+        $sectionPacA = Section::create(['level' => 'PAC ISNU', 'pac_id' => $pacA->id, 'name' => 'Seksi Dakwah Sukolilo']);
+
+        // Acara belum selesai & belum ada peserta presensi — preview tetap harus bisa dilihat
+        $eventPc = Event::create([
+            'title' => 'Workshop Preview Sertifikat PC',
+            'unique_code' => 'evt-prev-pc-01',
+            'section_id' => $sectionPc->id,
+            'location' => 'Aula PCNU Surabaya',
+            'method' => 'luring',
+            'event_date' => now()->addDays(5)->format('Y-m-d'),
+            'start_time' => '09:00',
+            'end_time' => '15:00',
+            'presence_start_at' => now()->addDays(5),
+            'presence_end_at' => now()->addDays(5)->addHours(4),
+            'certificate_enabled' => true,
+            'status' => 'planned',
+            'created_by' => $admin->id,
+        ]);
+
+        $eventPacA = Event::create([
+            'title' => 'Workshop Preview Sertifikat PAC Sukolilo',
+            'unique_code' => 'evt-prev-paca-01',
+            'section_id' => $sectionPacA->id,
+            'location' => 'MWCNU Sukolilo',
+            'method' => 'luring',
+            'event_date' => now()->addDays(6)->format('Y-m-d'),
+            'start_time' => '09:00',
+            'end_time' => '12:00',
+            'presence_start_at' => now()->addDays(6),
+            'presence_end_at' => now()->addDays(6)->addHours(3),
+            'certificate_enabled' => true,
+            'status' => 'planned',
+            'created_by' => $ketuaPacA->id,
+        ]);
+
+        // Admin, Ketua PC, dan Sekretaris PC melihat tombol preview & dapat membuka PDF inline
+        foreach ([$admin, $ketuaPc, $sekretarisPc] as $allowedUser) {
+            $this->actingAs($allowedUser)
+                ->get(route('admin.events.show', $eventPc->id))
+                ->assertStatus(200)
+                ->assertSee('Preview Contoh Sertifikat');
+
+            $resp = $this->actingAs($allowedUser)
+                ->get(route('admin.events.certificate.preview', $eventPc->id));
+
+            $resp->assertStatus(200);
+            $this->assertStringContainsString('application/pdf', (string) $resp->headers->get('content-type'));
+            $this->assertStringContainsString('inline', (string) $resp->headers->get('content-disposition'));
+            $this->assertStringStartsWith('%PDF-', $resp->getContent());
+        }
+
+        // Pastikan preview tidak membuat record presensi apa pun di database
+        $this->assertEquals(0, EventPresence::where('event_id', $eventPc->id)->count());
+
+        // Ketua & Sekretaris PAC Sukolilo dapat melihat preview kegiatan PAC Sukolilo, tapi ditolak untuk PC & PAC lain
+        foreach ([$ketuaPacA, $sekretarisPacA] as $pacLeader) {
+            $this->actingAs($pacLeader)
+                ->get(route('admin.events.show', $eventPacA->id))
+                ->assertStatus(200)
+                ->assertSee('Preview Contoh Sertifikat');
+
+            $resp = $this->actingAs($pacLeader)
+                ->get(route('admin.events.certificate.preview', $eventPacA->id));
+            $resp->assertStatus(200);
+            $this->assertStringStartsWith('%PDF-', $resp->getContent());
+
+            $this->actingAs($pacLeader)
+                ->get(route('admin.events.certificate.preview', $eventPc->id))
+                ->assertStatus(403);
+        }
+
+        $this->actingAs($ketuaPacB)
+            ->get(route('admin.events.certificate.preview', $eventPacA->id))
+            ->assertStatus(403);
+
+        // Jabatan selain Admin/Ketua/Sekretaris (mis. Bendahara) tidak melihat tombol preview & ditolak (403)
+        $this->actingAs($bendaharaPc)
+            ->get(route('admin.events.show', $eventPc->id))
+            ->assertStatus(200)
+            ->assertDontSee('Preview Contoh Sertifikat');
+
+        $this->actingAs($bendaharaPc)
+            ->get(route('admin.events.certificate.preview', $eventPc->id))
+            ->assertStatus(403);
+    }
+
     protected function createOfficerUser(
         string $positionTitle,
         string $level,

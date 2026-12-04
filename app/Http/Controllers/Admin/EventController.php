@@ -755,6 +755,31 @@ class EventController extends Controller
         return back()->with('success', $message);
     }
 
+    public function previewCertificate(Request $request, int $id, EventCertificateService $certificateService)
+    {
+        $event = Event::with(['section.pac', 'workgroup.pac', 'program.section.pac', 'program.workgroup.pac'])->findOrFail($id);
+
+        if (! auth()->user()->canPreviewEventCertificate($event)) {
+            abort(403, 'Hanya Admin, Ketua, dan Sekretaris yang dapat melihat preview contoh sertifikat kegiatan.');
+        }
+
+        if (! $event->certificate_enabled) {
+            abort(404, 'Sertifikat tidak diaktifkan untuk kegiatan ini.');
+        }
+
+        $pdf = $certificateService->generateSamplePdf($event);
+        $filename = 'Contoh-Sertifikat-'.(Str::slug(Str::limit((string) $event->title, 45, '')) ?: 'kegiatan').'.pdf';
+
+        if ($request->boolean('download')) {
+            return $pdf->download($filename);
+        }
+
+        return response($pdf->output(), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="'.$filename.'"',
+        ]);
+    }
+
     public function downloadCertificate(int $id, int $presenceId, EventCertificateService $certificateService)
     {
         $event = Event::with(['section.pac', 'workgroup.pac', 'program.section.pac', 'program.workgroup.pac'])->findOrFail($id);
