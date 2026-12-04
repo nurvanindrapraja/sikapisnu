@@ -3,8 +3,11 @@
 namespace Tests\Feature;
 
 use App\Models\Event;
+use App\Models\EventPresence;
 use App\Models\EventRsvp;
 use App\Models\Member;
+use App\Models\Mwc;
+use App\Models\Pac;
 use App\Models\Position;
 use App\Models\Section;
 use App\Models\User;
@@ -236,6 +239,140 @@ class EventMediaAndRsvpTest extends TestCase
         $event->refresh();
         $this->assertCount(1, $event->media_links);
         $this->assertEquals('https://jatim.detik.com/berita/harlah-isnu-27', $event->media_links[0]['url']);
+    }
+
+    public function test_event_detail_supports_name_search_and_pdf_export_for_rsvps_and_presences(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $mwcA = Mwc::create(['name' => 'MWCNU Rungkut', 'code' => 'MWC-RUNGKUT']);
+        $mwcB = Mwc::create(['name' => 'MWCNU Sukolilo', 'code' => 'MWC-SUKOLILO']);
+        $pacA = Pac::create(['mwc_id' => $mwcA->id, 'name' => 'PAC ISNU Rungkut', 'kecamatan' => 'Rungkut', 'code' => 'PAC-RUNGKUT']);
+        $pacB = Pac::create(['mwc_id' => $mwcB->id, 'name' => 'PAC ISNU Sukolilo', 'kecamatan' => 'Sukolilo', 'code' => 'PAC-SUKOLILO']);
+
+        $sectionPacA = Section::create(['level' => 'PAC ISNU', 'pac_id' => $pacA->id, 'name' => 'Seksi Dakwah Rungkut']);
+
+        $event = Event::create([
+            'title' => 'Sarasehan Kader Rungkut',
+            'unique_code' => 'evt-search-export-01',
+            'section_id' => $sectionPacA->id,
+            'location' => 'Aula MWCNU Rungkut',
+            'method' => 'luring',
+            'event_date' => now()->format('Y-m-d'),
+            'start_time' => '09:00',
+            'end_time' => '12:00',
+            'presence_start_at' => now()->subHour(),
+            'presence_end_at' => now()->addHours(2),
+            'status' => 'completed',
+            'created_by' => $admin->id,
+        ]);
+
+        EventRsvp::create([
+            'event_id' => $event->id,
+            'name' => 'Ahmad Fulan RSVP',
+            'phone' => '081200001111',
+            'institution_or_pac' => 'PAC ISNU Rungkut',
+            'attendance_status' => EventRsvp::STATUS_HADIR,
+            'confirmed_at' => now()->subMinutes(10),
+        ]);
+        EventRsvp::create([
+            'event_id' => $event->id,
+            'name' => 'Siti Aminah RSVP',
+            'phone' => '081200002222',
+            'institution_or_pac' => 'Universitas Airlangga',
+            'attendance_status' => EventRsvp::STATUS_RAGU,
+            'confirmed_at' => now()->subMinutes(5),
+        ]);
+
+        EventPresence::create([
+            'event_id' => $event->id,
+            'name' => 'Budi Santoso Hadir',
+            'phone' => '081200003333',
+            'institution_or_pac' => 'PC ISNU Kota Surabaya',
+            'attended_at' => now()->subMinutes(8),
+            'certificate_number' => '001/SERT/PAC-RUNGKUT/XII/2026',
+        ]);
+        EventPresence::create([
+            'event_id' => $event->id,
+            'name' => 'Dewi Kartika Hadir',
+            'phone' => '081200004444',
+            'institution_or_pac' => 'UIN Sunan Ampel',
+            'attended_at' => now()->subMinutes(3),
+            'certificate_number' => '002/SERT/PAC-RUNGKUT/XII/2026',
+        ]);
+
+        // Pencarian nama pada tabel RSVP tidak menghilangkan data tabel Presensi
+        $this->actingAs($admin)
+            ->get(route('admin.events.show', ['id' => $event->id, 'rsvp_search' => 'Ahmad']))
+            ->assertStatus(200)
+            ->assertSee('Ahmad Fulan RSVP')
+            ->assertDontSee('Siti Aminah RSVP')
+            ->assertSee('Budi Santoso Hadir')
+            ->assertSee('Dewi Kartika Hadir')
+            ->assertSee('Export PDF');
+
+        // Pencarian nama pada tabel Presensi tidak menghilangkan data tabel RSVP
+        $this->actingAs($admin)
+            ->get(route('admin.events.show', ['id' => $event->id, 'presence_search' => 'Dewi']))
+            ->assertStatus(200)
+            ->assertSee('Ahmad Fulan RSVP')
+            ->assertSee('Siti Aminah RSVP')
+            ->assertSee('Dewi Kartika Hadir')
+            ->assertDontSee('Budi Santoso Hadir');
+
+        // Export PDF Konfirmasi Kehadiran (RSVP) — tanpa filter & dengan filter nama
+        $rsvpPdf = $this->actingAs($admin)->get(route('admin.events.rsvps.export_pdf', [
+            'id' => $event->id,
+            'rsvp_search' => 'Ahmad',
+        ]));
+        $rsvpPdf->assertStatus(200);
+        $this->assertStringContainsString('application/pdf', (string) $rsvpPdf->headers->get('content-type'));
+        $this->assertStringStartsWith('%PDF-', $rsvpPdf->getContent());
+
+        // Export PDF Daftar Kehadiran Presensi — tanpa filter & dengan filter nama
+        $presencePdf = $this->actingAs($admin)->get(route('admin.events.presences.export_pdf', [
+            'id' => $event->id,
+            'presence_search' => 'Dewi',
+        ]));
+        $presencePdf->assertStatus(200);
+        $this->assertStringContainsString('application/pdf', (string) $presencePdf->headers->get('content-type'));
+        $this->assertStringStartsWith('%PDF-', $presencePdf->getContent());
+
+        // Pengurus PAC lain ditolak (403) saat mencoba export PDF kegiatan PAC Rungkut
+        $otherPacUser = User::factory()->create(['role' => 'member']);
+        $otherPacMember = Member::create([
+            'user_id' => $otherPacUser->id,
+            'member_number' => 'ISNU-998877',
+            'nik' => '3578998877665544',
+            'full_name' => 'Ketua PAC Sukolilo',
+            'birth_place' => 'Surabaya',
+            'birth_date' => '1990-01-01',
+            'gender' => 'L',
+            'address' => 'Jl. Sukolilo No. 1',
+            'kelurahan' => 'Sukolilo',
+            'kecamatan' => 'Sukolilo',
+            'city' => 'Kota Surabaya',
+            'occupation' => 'Pengurus',
+            'phone' => '081299887766',
+            'email' => $otherPacUser->email,
+            'membership_status' => 'pengurus',
+            'pac_id' => $pacB->id,
+        ]);
+        Position::create([
+            'member_id' => $otherPacMember->id,
+            'position_title' => 'Ketua',
+            'level' => 'PAC',
+            'pac_id' => $pacB->id,
+            'period' => '2026-2030',
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($otherPacUser->fresh())
+            ->get(route('admin.events.rsvps.export_pdf', $event->id))
+            ->assertStatus(403);
+
+        $this->actingAs($otherPacUser->fresh())
+            ->get(route('admin.events.presences.export_pdf', $event->id))
+            ->assertStatus(403);
     }
 
     public function test_unauthorized_officer_cannot_add_or_delete_media_links(): void

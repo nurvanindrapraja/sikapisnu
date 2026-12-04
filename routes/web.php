@@ -240,6 +240,8 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::post('/events/{id}/certificates/generate', [AdminEvent::class, 'generateCertificates'])->name('events.certificates.generate');
     Route::get('/events/{id}/certificate/preview', [AdminEvent::class, 'previewCertificate'])->name('events.certificate.preview');
     Route::get('/events/{id}/presences/{presenceId}/certificate', [AdminEvent::class, 'downloadCertificate'])->name('events.presences.certificate');
+    Route::get('/events/{id}/rsvps/export-pdf', [AdminEvent::class, 'exportRsvpsPdf'])->name('events.rsvps.export_pdf');
+    Route::get('/events/{id}/presences/export-pdf', [AdminEvent::class, 'exportPresencesPdf'])->name('events.presences.export_pdf');
     Route::delete('/events/{id}', [AdminEvent::class, 'destroy'])->name('events.destroy');
 
     // Laporan & Export

@@ -14,6 +14,7 @@ use App\Models\Section;
 use App\Models\User;
 use App\Models\Workgroup;
 use App\Services\EventCertificateService;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
@@ -468,24 +469,44 @@ class EventController extends Controller
         return back()->with('success', $successMessage);
     }
 
-    public function show($id)
+    protected function ensureCanViewEvent(Event $event, User $user, string $message = 'Anda hanya dapat melihat kegiatan di wilayah PAC Anda.'): void
     {
-        $event = Event::with(['presences.member', 'presences.user', 'creator', 'section.pac', 'workgroup.pac', 'program'])
+        $isPacScoped = $user->isOfficerPac() && ! ($user->isSuperAdmin() || $user->isAdminKota() || $user->role === 'admin');
+        if ($isPacScoped) {
+            $pacId = (int) $user->getManagedPacId();
+            $eventPacId = $event->section?->pac_id
+                ?? $event->workgroup?->pac_id
+                ?? $event->program?->section?->pac_id
+                ?? $event->program?->workgroup?->pac_id;
+            if ($eventPacId !== null && (int) $eventPacId !== $pacId) {
+                abort(403, $message);
+            }
+        }
+    }
+
+    public function show(Request $request, $id)
+    {
+        $event = Event::with(['presences.member', 'presences.user', 'creator', 'section.pac', 'workgroup.pac', 'program.section.pac', 'program.workgroup.pac'])
             ->withCount(['presences', 'rsvps', 'attendingRsvps'])
             ->findOrFail($id);
 
         $user = auth()->user();
-        $isPacScoped = $user->isOfficerPac() && ! ($user->isSuperAdmin() || $user->isAdminKota() || $user->role === 'admin');
-        if ($isPacScoped) {
-            $pacId = (int) $user->getManagedPacId();
-            $eventPacId = $event->section?->pac_id ?? $event->workgroup?->pac_id;
-            if ($eventPacId !== null && (int) $eventPacId !== $pacId) {
-                abort(403, 'Anda hanya dapat melihat kegiatan di wilayah PAC Anda.');
-            }
-        }
+        $this->ensureCanViewEvent($event, $user);
 
-        $presences = $event->presences()->latest('attended_at')->paginate(20)->withQueryString();
-        $rsvps = $event->rsvps()->with(['member', 'user'])->latest('confirmed_at')->paginate(20, ['*'], 'rsvp_page')->withQueryString();
+        $presenceSearch = trim((string) $request->query('presence_search', ''));
+        $rsvpSearch = trim((string) $request->query('rsvp_search', ''));
+
+        $presencesQuery = $event->presences()->with(['member', 'user'])->latest('attended_at');
+        if ($presenceSearch !== '') {
+            $presencesQuery->where('name', 'like', "%{$presenceSearch}%");
+        }
+        $presences = $presencesQuery->paginate(20)->withQueryString();
+
+        $rsvpsQuery = $event->rsvps()->with(['member', 'user'])->latest('confirmed_at');
+        if ($rsvpSearch !== '') {
+            $rsvpsQuery->where('name', 'like', "%{$rsvpSearch}%");
+        }
+        $rsvps = $rsvpsQuery->paginate(20, ['*'], 'rsvp_page')->withQueryString();
 
         $rsvpCounts = [
             'hadir' => $event->rsvps()->where('attendance_status', EventRsvp::STATUS_HADIR)->count(),
@@ -497,7 +518,17 @@ class EventController extends Controller
         [$formSections, $formWorkgroups] = $this->resolveFormOwners($user);
         $sections = $formSections;
 
-        return view('admin.events.show', compact('event', 'presences', 'rsvps', 'rsvpCounts', 'sections', 'formSections', 'formWorkgroups'));
+        return view('admin.events.show', compact(
+            'event',
+            'presences',
+            'rsvps',
+            'rsvpCounts',
+            'rsvpSearch',
+            'presenceSearch',
+            'sections',
+            'formSections',
+            'formWorkgroups'
+        ));
     }
 
     public function update(Request $request, $id)
@@ -803,6 +834,74 @@ class EventController extends Controller
         $pdf = $certificateService->generatePdf($presence);
 
         return $pdf->download($certificateService->buildDownloadFilename($presence));
+    }
+
+    public function exportRsvpsPdf(Request $request, int $id)
+    {
+        $event = Event::with(['section.pac', 'workgroup.pac', 'program.section.pac', 'program.workgroup.pac'])->findOrFail($id);
+        $this->ensureCanViewEvent($event, auth()->user(), 'Anda hanya dapat mengekspor data kegiatan di wilayah PAC Anda.');
+
+        $search = trim((string) $request->query('rsvp_search', ''));
+        $query = $event->rsvps()->with(['member', 'user'])->orderBy('confirmed_at')->orderBy('id');
+        if ($search !== '') {
+            $query->where('name', 'like', "%{$search}%");
+        }
+        $rsvps = $query->get();
+
+        $rsvpCounts = [
+            'hadir' => $rsvps->where('attendance_status', EventRsvp::STATUS_HADIR)->count(),
+            'ragu' => $rsvps->where('attendance_status', EventRsvp::STATUS_RAGU)->count(),
+            'tidak_hadir' => $rsvps->where('attendance_status', EventRsvp::STATUS_TIDAK_HADIR)->count(),
+            'total' => $rsvps->count(),
+        ];
+
+        $logoPath = public_path('images/logo_isnu.png');
+        $logoDataUri = file_exists($logoPath)
+            ? 'data:image/png;base64,'.base64_encode((string) file_get_contents($logoPath))
+            : null;
+
+        $pdf = Pdf::loadView('pdf.event_rsvps', [
+            'event' => $event,
+            'rsvps' => $rsvps,
+            'rsvpCounts' => $rsvpCounts,
+            'search' => $search,
+            'logoDataUri' => $logoDataUri,
+            'printedAt' => now(),
+        ])->setPaper('a4', 'landscape');
+
+        $filename = 'Konfirmasi-Kehadiran-'.(Str::slug(Str::limit((string) $event->title, 45, '')) ?: 'kegiatan').'.pdf';
+
+        return $pdf->download($filename);
+    }
+
+    public function exportPresencesPdf(Request $request, int $id)
+    {
+        $event = Event::with(['section.pac', 'workgroup.pac', 'program.section.pac', 'program.workgroup.pac'])->findOrFail($id);
+        $this->ensureCanViewEvent($event, auth()->user(), 'Anda hanya dapat mengekspor data kegiatan di wilayah PAC Anda.');
+
+        $search = trim((string) $request->query('presence_search', ''));
+        $query = $event->presences()->with(['member', 'user'])->orderBy('attended_at')->orderBy('id');
+        if ($search !== '') {
+            $query->where('name', 'like', "%{$search}%");
+        }
+        $presences = $query->get();
+
+        $logoPath = public_path('images/logo_isnu.png');
+        $logoDataUri = file_exists($logoPath)
+            ? 'data:image/png;base64,'.base64_encode((string) file_get_contents($logoPath))
+            : null;
+
+        $pdf = Pdf::loadView('pdf.event_presences', [
+            'event' => $event,
+            'presences' => $presences,
+            'search' => $search,
+            'logoDataUri' => $logoDataUri,
+            'printedAt' => now(),
+        ])->setPaper('a4', 'landscape');
+
+        $filename = 'Daftar-Kehadiran-'.(Str::slug(Str::limit((string) $event->title, 45, '')) ?: 'kegiatan').'.pdf';
+
+        return $pdf->download($filename);
     }
 
     public function destroy(Request $request, $id)

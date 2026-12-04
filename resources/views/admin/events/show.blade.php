@@ -446,8 +446,8 @@
 </div>
 
 <!-- Estimasi Peserta & Daftar Konfirmasi Kehadiran (RSVP) Card -->
-<div class="card border-0 shadow-sm rounded-4 mb-4">
-    <div class="card-header bg-white border-0 p-3 p-md-4 d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-2">
+<div class="card border-0 shadow-sm rounded-4 mb-4" id="rsvp-section">
+    <div class="card-header bg-white border-0 p-3 p-md-4 pb-2 d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-2">
         <div>
             <h5 class="fw-bold text-dark m-0">
                 <i class="bi bi-calendar2-check-fill text-primary me-2"></i>
@@ -465,6 +465,40 @@
             <span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill px-2.5 py-1.5">
                 <i class="bi bi-x-circle-fill me-1"></i> Tidak Hadir: {{ $rsvpCounts['tidak_hadir'] }}
             </span>
+        </div>
+    </div>
+
+    <!-- Filter Pencarian Nama & Export PDF Konfirmasi Kehadiran -->
+    <div class="px-3 px-md-4 pb-3 border-bottom d-flex flex-column flex-md-row justify-content-between align-items-stretch align-items-md-center gap-2">
+        <form action="{{ route('admin.events.show', $event->id) }}#rsvp-section" method="GET" class="d-flex align-items-center gap-2 flex-grow-1" style="max-width: 420px;">
+            @if(($presenceSearch ?? '') !== '')
+                <input type="hidden" name="presence_search" value="{{ $presenceSearch }}">
+            @endif
+            <div class="input-group input-group-sm">
+                <span class="input-group-text bg-light border-end-0 text-muted">
+                    <i class="bi bi-search"></i>
+                </span>
+                <input type="text"
+                       name="rsvp_search"
+                       value="{{ $rsvpSearch ?? '' }}"
+                       class="form-control border-start-0"
+                       placeholder="Cari nama peserta konfirmasi..."
+                       aria-label="Cari nama peserta konfirmasi">
+                @if(($rsvpSearch ?? '') !== '')
+                    <a href="{{ route('admin.events.show', array_filter(['id' => $event->id, 'presence_search' => ($presenceSearch ?? '') !== '' ? $presenceSearch : null])) }}#rsvp-section"
+                       class="btn btn-outline-secondary"
+                       title="Reset pencarian">
+                        <i class="bi bi-x-lg"></i>
+                    </a>
+                @endif
+                <button type="submit" class="btn btn-primary fw-semibold px-3">Cari</button>
+            </div>
+        </form>
+        <div class="d-flex flex-wrap align-items-center gap-2 flex-shrink-0">
+            <a href="{{ route('admin.events.rsvps.export_pdf', array_filter(['id' => $event->id, 'rsvp_search' => ($rsvpSearch ?? '') !== '' ? $rsvpSearch : null])) }}"
+               class="btn btn-sm btn-outline-danger rounded-pill px-3 fw-semibold shadow-sm">
+                <i class="bi bi-file-earmark-pdf-fill me-1"></i> Export PDF
+            </a>
         </div>
     </div>
 
@@ -512,7 +546,11 @@
                         <tr>
                             <td colspan="7" class="text-center py-4 text-muted">
                                 <i class="bi bi-calendar2-x fs-2 d-block mb-2 text-secondary"></i>
-                                Belum ada peserta yang mengisi konfirmasi kehadiran (RSVP).
+                                @if(($rsvpSearch ?? '') !== '')
+                                    Tidak ditemukan peserta konfirmasi kehadiran dengan nama "<strong>{{ $rsvpSearch }}</strong>".
+                                @else
+                                    Belum ada peserta yang mengisi konfirmasi kehadiran (RSVP).
+                                @endif
                             </td>
                         </tr>
                     @endforelse
@@ -563,7 +601,11 @@
             @empty
                 <div class="text-center py-4 text-muted bg-light rounded-4">
                     <i class="bi bi-calendar2-x fs-2 d-block mb-2 text-secondary"></i>
-                    Belum ada peserta yang mengisi konfirmasi kehadiran (RSVP).
+                    @if(($rsvpSearch ?? '') !== '')
+                        Tidak ditemukan peserta konfirmasi kehadiran dengan nama "<strong>{{ $rsvpSearch }}</strong>".
+                    @else
+                        Belum ada peserta yang mengisi konfirmasi kehadiran (RSVP).
+                    @endif
                 </div>
             @endforelse
         </div>
@@ -580,11 +622,11 @@
 </div>
 
 <!-- Attendees Presence Table Card -->
-<div class="card border-0 shadow-sm rounded-4">
-    <div class="card-header bg-white border-0 p-3 p-md-4 d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-2">
+<div class="card border-0 shadow-sm rounded-4" id="presence-section">
+    <div class="card-header bg-white border-0 p-3 p-md-4 pb-2 d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-2">
         <div>
             <div class="d-flex flex-wrap align-items-center gap-2">
-                <h5 class="fw-bold text-dark m-0"><i class="bi bi-people-fill text-success me-2"></i> Daftar Kehadiran Presensi ({{ $presences->total() }} Orang)</h5>
+                <h5 class="fw-bold text-dark m-0"><i class="bi bi-people-fill text-success me-2"></i> Daftar Kehadiran Presensi ({{ $event->presences_count }} Orang)</h5>
                 @if($event->isCertificateDownloadable())
                     <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2.5 py-1 small">
                         <i class="bi bi-award-fill text-warning me-1"></i> Sertifikat PDF Siap Diunduh
@@ -610,7 +652,7 @@
                     <i class="bi bi-eye-fill me-1"></i> Preview Contoh Sertifikat
                 </button>
             @endif
-            @if($canManageEvent && $presences->total() > 0)
+            @if($canManageEvent && $event->presences_count > 0)
                 <form action="{{ route('admin.events.certificates.generate', $event->id) }}" method="POST" class="m-0">
                     @csrf
                     <button type="submit" class="btn btn-sm btn-isnu-primary rounded-pill px-3 fw-semibold shadow-sm">
@@ -618,6 +660,40 @@
                     </button>
                 </form>
             @endif
+        </div>
+    </div>
+
+    <!-- Filter Pencarian Nama & Export PDF Daftar Kehadiran -->
+    <div class="px-3 px-md-4 pb-3 border-bottom d-flex flex-column flex-md-row justify-content-between align-items-stretch align-items-md-center gap-2">
+        <form action="{{ route('admin.events.show', $event->id) }}#presence-section" method="GET" class="d-flex align-items-center gap-2 flex-grow-1" style="max-width: 420px;">
+            @if(($rsvpSearch ?? '') !== '')
+                <input type="hidden" name="rsvp_search" value="{{ $rsvpSearch }}">
+            @endif
+            <div class="input-group input-group-sm">
+                <span class="input-group-text bg-light border-end-0 text-muted">
+                    <i class="bi bi-search"></i>
+                </span>
+                <input type="text"
+                       name="presence_search"
+                       value="{{ $presenceSearch ?? '' }}"
+                       class="form-control border-start-0"
+                       placeholder="Cari nama peserta hadir..."
+                       aria-label="Cari nama peserta hadir">
+                @if(($presenceSearch ?? '') !== '')
+                    <a href="{{ route('admin.events.show', array_filter(['id' => $event->id, 'rsvp_search' => ($rsvpSearch ?? '') !== '' ? $rsvpSearch : null])) }}#presence-section"
+                       class="btn btn-outline-secondary"
+                       title="Reset pencarian">
+                        <i class="bi bi-x-lg"></i>
+                    </a>
+                @endif
+                <button type="submit" class="btn btn-success fw-semibold px-3">Cari</button>
+            </div>
+        </form>
+        <div class="d-flex flex-wrap align-items-center gap-2 flex-shrink-0">
+            <a href="{{ route('admin.events.presences.export_pdf', array_filter(['id' => $event->id, 'presence_search' => ($presenceSearch ?? '') !== '' ? $presenceSearch : null])) }}"
+               class="btn btn-sm btn-outline-danger rounded-pill px-3 fw-semibold shadow-sm">
+                <i class="bi bi-file-earmark-pdf-fill me-1"></i> Export PDF
+            </a>
         </div>
     </div>
 
@@ -676,7 +752,11 @@
                         <tr>
                             <td colspan="7" class="text-center py-5 text-muted">
                                 <i class="bi bi-person-x fs-1 d-block mb-2 text-secondary"></i>
-                                Belum ada data presensi yang masuk.
+                                @if(($presenceSearch ?? '') !== '')
+                                    Tidak ditemukan peserta hadir dengan nama "<strong>{{ $presenceSearch }}</strong>".
+                                @else
+                                    Belum ada data presensi yang masuk.
+                                @endif
                             </td>
                         </tr>
                     @endforelse
@@ -734,7 +814,11 @@
             @empty
                 <div class="text-center py-5 text-muted bg-light rounded-4">
                     <i class="bi bi-person-x fs-1 d-block mb-2 text-secondary"></i>
-                    Belum ada data presensi yang masuk.
+                    @if(($presenceSearch ?? '') !== '')
+                        Tidak ditemukan peserta hadir dengan nama "<strong>{{ $presenceSearch }}</strong>".
+                    @else
+                        Belum ada data presensi yang masuk.
+                    @endif
                 </div>
             @endforelse
         </div>
