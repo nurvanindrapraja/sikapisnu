@@ -1,0 +1,133 @@
+<!-- Desktop Table View (>= 768px) -->
+<div class="d-none d-md-block table-responsive">
+    <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+            <tr>
+                <th style="width: 50px;">No</th>
+                <th>Nama Peserta</th>
+                <th>NIK / No. Anggota</th>
+                <th>No. WhatsApp / HP</th>
+                <th>Institusi / PAC</th>
+                <th>Waktu Presensi</th>
+                <th>Sertifikat (PDF)</th>
+            </tr>
+        </thead>
+        <tbody>
+            @forelse($presences as $index => $p)
+                <tr>
+                    <td>{{ $presences->firstItem() + $index }}</td>
+                    <td>
+                        <strong class="d-block text-dark">{{ $p->name }}</strong>
+                        @if($p->member)
+                            <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1 rounded-pill mt-1">Anggota SIKAP</span>
+                        @else
+                            <span class="badge bg-light text-secondary border px-2 py-1 rounded-pill mt-1">Tamu / Umum</span>
+                        @endif
+                    </td>
+                    <td><code>{{ $p->nik_or_member_number ?: '-' }}</code></td>
+                    <td>{{ $p->phone ?: '-' }}</td>
+                    <td><span class="fw-semibold text-dark">{{ $p->institution_or_pac ?: '-' }}</span></td>
+                    <td>
+                        <strong class="d-block text-dark">{{ $p->attended_at->translatedFormat('d M Y') }}</strong>
+                        <small class="text-muted"><i class="bi bi-clock me-1"></i> {{ $p->attended_at->format('H:i:s') }} WIB</small>
+                    </td>
+                    <td>
+                        @if($p->certificate_number)
+                            <code class="d-block small text-success mb-1">{{ $p->certificate_number }}</code>
+                        @endif
+                        @if($event->isCertificateDownloadable())
+                            <a href="{{ route('admin.events.presences.certificate', [$event->id, $p->id]) }}" class="btn btn-sm btn-outline-success rounded-pill px-3 py-1 fw-semibold" title="Unduh Sertifikat PDF">
+                                <i class="bi bi-file-earmark-pdf-fill me-1"></i> Unduh PDF
+                            </a>
+                        @elseif($event->certificate_enabled)
+                            <span class="badge bg-light text-secondary border rounded-pill px-3 py-1 small" title="{{ $event->certificate_unavailable_message }}">
+                                <i class="bi bi-lock-fill me-1"></i> Menunggu Acara Selesai
+                            </span>
+                        @else
+                            <span class="text-muted small">Nonaktif</span>
+                        @endif
+                    </td>
+                </tr>
+            @empty
+                <tr>
+                    <td colspan="7" class="text-center py-5 text-muted">
+                        <i class="bi bi-person-x fs-1 d-block mb-2 text-secondary"></i>
+                        @if(($presenceSearch ?? '') !== '')
+                            Tidak ditemukan peserta hadir dengan nama "<strong>{{ $presenceSearch }}</strong>".
+                        @else
+                            Belum ada data presensi yang masuk.
+                        @endif
+                    </td>
+                </tr>
+            @endforelse
+        </tbody>
+    </table>
+</div>
+
+<!-- Mobile Card View (< 768px) -->
+<div class="d-md-none p-3 d-flex flex-column gap-3">
+    @forelse($presences as $index => $p)
+        <div class="card border rounded-4 shadow-sm bg-white">
+            <div class="card-body p-3">
+                <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                    <div class="min-w-0">
+                        <h6 class="fw-bold text-dark mb-0 text-break">{{ $p->name }}</h6>
+                        <code class="small">{{ $p->nik_or_member_number ?: '-' }}</code>
+                    </div>
+                    @if($p->member)
+                        <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill flex-shrink-0">Anggota SIKAP</span>
+                    @else
+                        <span class="badge bg-light text-secondary border rounded-pill flex-shrink-0">Tamu / Umum</span>
+                    @endif
+                </div>
+                <div class="bg-light rounded-3 p-3 small mb-3">
+                    <div class="d-flex justify-content-between gap-2 mb-1">
+                        <span class="text-muted">Institusi / PAC:</span>
+                        <span class="fw-semibold text-dark text-end">{{ $p->institution_or_pac ?: '-' }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between gap-2 mb-1">
+                        <span class="text-muted">No. HP / WA:</span>
+                        <span class="text-dark text-end">{{ $p->phone ?: '-' }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between gap-2 mb-1">
+                        <span class="text-muted">Waktu Hadir:</span>
+                        <span class="fw-semibold text-dark text-end">{{ $p->attended_at->translatedFormat('d M Y') }}, {{ $p->attended_at->format('H:i:s') }} WIB</span>
+                    </div>
+                    @if($p->certificate_number)
+                        <div class="d-flex justify-content-between gap-2">
+                            <span class="text-muted">No. Sertifikat:</span>
+                            <code class="text-success text-end">{{ $p->certificate_number }}</code>
+                        </div>
+                    @endif
+                </div>
+                @if($event->isCertificateDownloadable())
+                    <a href="{{ route('admin.events.presences.certificate', [$event->id, $p->id]) }}" class="btn btn-sm btn-outline-success rounded-pill w-100 fw-semibold">
+                        <i class="bi bi-file-earmark-pdf-fill me-1"></i> Unduh Sertifikat (PDF)
+                    </a>
+                @elseif($event->certificate_enabled)
+                    <div class="text-center text-muted small bg-light rounded-pill py-2 px-3 border">
+                        <i class="bi bi-lock-fill me-1"></i> Sertifikat tersedia setelah acara selesai
+                    </div>
+                @endif
+            </div>
+        </div>
+    @empty
+        <div class="text-center py-5 text-muted bg-light rounded-4">
+            <i class="bi bi-person-x fs-1 d-block mb-2 text-secondary"></i>
+            @if(($presenceSearch ?? '') !== '')
+                Tidak ditemukan peserta hadir dengan nama "<strong>{{ $presenceSearch }}</strong>".
+            @else
+                Belum ada data presensi yang masuk.
+            @endif
+        </div>
+    @endforelse
+</div>
+
+<div class="mt-3 d-flex flex-column flex-md-row justify-content-between align-items-center gap-2 px-3 pb-3">
+    <div class="small text-muted">
+        Menampilkan {{ $presences->firstItem() ?? 0 }} - {{ $presences->lastItem() ?? 0 }} dari total {{ $presences->total() }} Peserta Presensi
+    </div>
+    <div>
+        {{ $presences->links() }}
+    </div>
+</div>

@@ -300,7 +300,7 @@ class EventMediaAndRsvpTest extends TestCase
             'certificate_number' => '002/SERT/PAC-RUNGKUT/XII/2026',
         ]);
 
-        // Pencarian nama pada tabel RSVP tidak menghilangkan data tabel Presensi
+        // Pencarian nama pada tabel RSVP tidak menghilangkan data tabel Presensi + cek progress bar & tombol mobile icon
         $this->actingAs($admin)
             ->get(route('admin.events.show', ['id' => $event->id, 'rsvp_search' => 'Ahmad']))
             ->assertStatus(200)
@@ -308,7 +308,31 @@ class EventMediaAndRsvpTest extends TestCase
             ->assertDontSee('Siti Aminah RSVP')
             ->assertSee('Budi Santoso Hadir')
             ->assertSee('Dewi Kartika Hadir')
-            ->assertSee('Export PDF');
+            ->assertSee('Export PDF')
+            ->assertSee('rsvpSearchProgress')
+            ->assertSee('presenceSearchProgress')
+            ->assertSee('<span class="d-none d-md-inline ms-1">Edit Kegiatan</span>', false)
+            ->assertDontSee('>Cari</button>', false);
+
+        // Live AJAX search pada tabel RSVP (mengembalikan partial tabel RSVP saja)
+        $this->actingAs($admin)
+            ->get(route('admin.events.show', ['id' => $event->id, 'ajax_section' => 'rsvps', 'rsvp_search' => 'Ahmad']), [
+                'X-Requested-With' => 'XMLHttpRequest',
+            ])
+            ->assertStatus(200)
+            ->assertSee('Ahmad Fulan RSVP')
+            ->assertDontSee('Siti Aminah RSVP')
+            ->assertDontSee('Budi Santoso Hadir');
+
+        // Live AJAX search pada tabel Presensi (mengembalikan partial tabel Presensi saja)
+        $this->actingAs($admin)
+            ->get(route('admin.events.show', ['id' => $event->id, 'ajax_section' => 'presences', 'presence_search' => 'Dewi']), [
+                'X-Requested-With' => 'XMLHttpRequest',
+            ])
+            ->assertStatus(200)
+            ->assertSee('Dewi Kartika Hadir')
+            ->assertDontSee('Budi Santoso Hadir')
+            ->assertDontSee('Ahmad Fulan RSVP');
 
         // Pencarian nama pada tabel Presensi tidak menghilangkan data tabel RSVP
         $this->actingAs($admin)

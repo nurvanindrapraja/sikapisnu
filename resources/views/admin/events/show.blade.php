@@ -50,37 +50,43 @@
     <div class="col-lg-8">
         <div class="card border-0 shadow-sm rounded-4 h-100">
             <div class="card-body p-4">
-                <div class="d-flex justify-content-between align-items-start gap-2 mb-3">
-                    <div>
-                        <div class="d-flex flex-wrap gap-1.5 align-items-center mb-2">
+                <div class="d-flex justify-content-between align-items-start gap-3 mb-3">
+                    <div class="min-w-0">
+                        <div class="d-flex flex-wrap gap-2 align-items-center mb-2">
                             <span class="badge bg-success-subtle text-success border border-success-subtle px-3 py-1 rounded-pill">
                                 <i class="bi bi-calendar-event me-1"></i> {{ strtoupper($event->status) }}
                             </span>
                             @if($event->workgroup)
-                                <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle px-2.5 py-1 rounded-pill">
+                                <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle px-3 py-1 rounded-pill">
                                     <i class="bi bi-people-fill me-1"></i> Pokja: {{ $event->workgroup->name }}
                                 </span>
                             @elseif($event->section)
-                                <span class="badge bg-light text-dark border px-2.5 py-1 rounded-pill">
+                                <span class="badge bg-light text-dark border px-3 py-1 rounded-pill">
                                     <i class="bi bi-diagram-2 text-success me-1"></i> Seksi: {{ $event->section->name }}
                                 </span>
                             @endif
                             @if($event->program)
-                                <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2.5 py-1 rounded-pill">
+                                <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-3 py-1 rounded-pill">
                                     <i class="bi bi-card-checklist me-1"></i> Program: {{ $event->program->name }}
                                 </span>
                             @endif
                             @if($event->budget !== null)
-                                <span class="badge bg-warning-subtle text-dark border border-warning-subtle px-2.5 py-1 rounded-pill">
+                                <span class="badge bg-warning-subtle text-dark border border-warning-subtle px-3 py-1 rounded-pill">
                                     <i class="bi bi-cash-stack text-warning me-1"></i> RAB: {{ $event->formatted_budget }}
                                 </span>
                             @endif
                         </div>
-                        <h4 class="fw-bold text-dark m-0">{{ $event->title }}</h4>
+                        <h4 class="fw-bold text-dark m-0 text-break">{{ $event->title }}</h4>
                     </div>
                     @if($canManageEvent)
-                    <button type="button" class="btn btn-sm btn-outline-warning rounded-pill px-3" data-bs-toggle="modal" data-bs-target="#modalEditEvent">
-                        <i class="bi bi-pencil-square me-1"></i> Edit Kegiatan
+                    <button type="button"
+                            class="btn btn-sm btn-outline-warning rounded-pill px-2 px-md-3 d-inline-flex align-items-center justify-content-center flex-shrink-0 text-nowrap btn-mobile-icon"
+                            data-bs-toggle="modal"
+                            data-bs-target="#modalEditEvent"
+                            title="Edit Kegiatan"
+                            aria-label="Edit Kegiatan">
+                        <i class="bi bi-pencil-square"></i>
+                        <span class="d-none d-md-inline ms-1">Edit Kegiatan</span>
                     </button>
                     @endif
                 </div>
@@ -262,7 +268,7 @@
                                 <div class="d-flex align-items-start justify-content-between gap-2 bg-light p-3 rounded-3 border">
                                     <div class="min-w-0">
                                         <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
-                                            <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-2.5 py-1">
+                                            <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-3 py-1">
                                                 <i class="bi bi-globe2 me-1"></i> {{ $media['media_name'] ?? 'Media Online' }}
                                             </span>
                                             @if(!empty($media['title']))
@@ -343,8 +349,8 @@
 
                         <!-- Status RSVP -->
                         @php $rsvpStatus = $event->rsvpStatus(); @endphp
-                        <div class="p-2.5 rounded-3 mb-3 bg-white text-dark shadow-sm small">
-                            <div class="d-flex justify-content-between align-items-center">
+                        <div class="p-3 rounded-3 mb-3 bg-white text-dark shadow-sm small">
+                            <div class="d-flex justify-content-between align-items-center gap-2">
                                 <span class="text-muted fw-semibold">Status RSVP:</span>
                                 @if($rsvpStatus === 'open')
                                     <span class="badge bg-success text-white rounded-pill">DIBUKA</span>
@@ -357,13 +363,13 @@
                                 @endif
                             </div>
                             @if($event->rsvp_deadline_at)
-                                <div class="text-secondary mt-1" style="font-size: 0.78rem;">
+                                <div class="text-secondary mt-2" style="font-size: 0.78rem;">
                                     <strong>Batas Akhir:</strong> {{ $event->rsvp_deadline_at->translatedFormat('d M Y H:i') }} WIB
                                 </div>
                             @endif
                         </div>
 
-                        <div class="bg-black bg-opacity-25 p-2.5 rounded-3 mb-3 text-break">
+                        <div class="bg-black bg-opacity-25 p-3 rounded-3 mb-3 text-break">
                             <small class="text-white-50 d-block mb-1">URL Konfirmasi Kehadiran:</small>
                             <code class="text-warning small" x-text="rsvpLink"></code>
                         </div>
@@ -405,15 +411,15 @@
                     <div class="p-3 rounded-3 mb-4 bg-white text-dark shadow-sm">
                         <small class="text-muted d-block fw-semibold mb-1">Status Keaktifan Presensi:</small>
                         @if($status === 'active')
-                            <span class="badge bg-success text-white px-2.5 py-1 rounded-pill mb-2 fw-bold">
+                            <span class="badge bg-success text-white px-3 py-1 rounded-pill mb-2 fw-bold">
                                 <i class="bi bi-broadcast me-1"></i> SEDANG AKTIF
                             </span>
                         @elseif($status === 'not_started')
-                            <span class="badge bg-warning text-dark px-2.5 py-1 rounded-pill mb-2 fw-bold">
+                            <span class="badge bg-warning text-dark px-3 py-1 rounded-pill mb-2 fw-bold">
                                 <i class="bi bi-hourglass-split me-1"></i> BELUM DIMULAI
                             </span>
                         @else
-                            <span class="badge bg-secondary text-white px-2.5 py-1 rounded-pill mb-2 fw-bold">
+                            <span class="badge bg-secondary text-white px-3 py-1 rounded-pill mb-2 fw-bold">
                                 <i class="bi bi-clock-history me-1"></i> BERAKHIR
                             </span>
                         @endif
@@ -447,7 +453,7 @@
 
 <!-- Estimasi Peserta & Daftar Konfirmasi Kehadiran (RSVP) Card -->
 <div class="card border-0 shadow-sm rounded-4 mb-4" id="rsvp-section">
-    <div class="card-header bg-white border-0 p-3 p-md-4 pb-2 d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-2">
+    <div class="card-header bg-white border-0 p-3 p-md-4 pb-2 d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3">
         <div>
             <h5 class="fw-bold text-dark m-0">
                 <i class="bi bi-calendar2-check-fill text-primary me-2"></i>
@@ -455,188 +461,79 @@
             </h5>
             <small class="text-muted">Rekap konfirmasi peserta sebelum acara untuk estimasi kehadiran</small>
         </div>
-        <div class="d-flex flex-wrap gap-1.5">
-            <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2.5 py-1.5">
+        <div class="d-flex flex-wrap gap-2">
+            <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-3 py-2">
                 <i class="bi bi-check-circle-fill me-1"></i> Akan Hadir: {{ $rsvpCounts['hadir'] }}
             </span>
-            <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle rounded-pill px-2.5 py-1.5">
+            <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle rounded-pill px-3 py-2">
                 <i class="bi bi-question-circle-fill me-1"></i> Ragu: {{ $rsvpCounts['ragu'] }}
             </span>
-            <span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill px-2.5 py-1.5">
+            <span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill px-3 py-2">
                 <i class="bi bi-x-circle-fill me-1"></i> Tidak Hadir: {{ $rsvpCounts['tidak_hadir'] }}
             </span>
         </div>
     </div>
 
-    <!-- Filter Pencarian Nama & Export PDF Konfirmasi Kehadiran -->
-    <div class="px-3 px-md-4 pb-3 border-bottom d-flex flex-column flex-md-row justify-content-between align-items-stretch align-items-md-center gap-2">
-        <form action="{{ route('admin.events.show', $event->id) }}#rsvp-section" method="GET" class="d-flex align-items-center gap-2 flex-grow-1" style="max-width: 420px;">
-            @if(($presenceSearch ?? '') !== '')
-                <input type="hidden" name="presence_search" value="{{ $presenceSearch }}">
-            @endif
+    <!-- Filter Pencarian Nama (Live AJAX) & Export PDF Konfirmasi Kehadiran -->
+    <div class="px-3 px-md-4 pb-3 border-bottom d-flex flex-column flex-md-row justify-content-between align-items-stretch align-items-md-center gap-3">
+        <div class="flex-grow-1" style="max-width: 420px;">
             <div class="input-group input-group-sm">
                 <span class="input-group-text bg-light border-end-0 text-muted">
                     <i class="bi bi-search"></i>
                 </span>
                 <input type="text"
+                       id="rsvpSearchInput"
                        name="rsvp_search"
                        value="{{ $rsvpSearch ?? '' }}"
+                       autocomplete="off"
                        class="form-control border-start-0"
-                       placeholder="Cari nama peserta konfirmasi..."
+                       placeholder="Ketik nama peserta konfirmasi..."
                        aria-label="Cari nama peserta konfirmasi">
-                @if(($rsvpSearch ?? '') !== '')
-                    <a href="{{ route('admin.events.show', array_filter(['id' => $event->id, 'presence_search' => ($presenceSearch ?? '') !== '' ? $presenceSearch : null])) }}#rsvp-section"
-                       class="btn btn-outline-secondary"
-                       title="Reset pencarian">
-                        <i class="bi bi-x-lg"></i>
-                    </a>
-                @endif
-                <button type="submit" class="btn btn-primary fw-semibold px-3">Cari</button>
+                <button type="button"
+                        id="rsvpSearchClear"
+                        class="btn btn-outline-secondary {{ ($rsvpSearch ?? '') === '' ? 'd-none' : '' }}"
+                        title="Hapus pencarian"
+                        aria-label="Hapus pencarian">
+                    <i class="bi bi-x-lg"></i>
+                </button>
             </div>
-        </form>
+        </div>
         <div class="d-flex flex-wrap align-items-center gap-2 flex-shrink-0">
-            <a href="{{ route('admin.events.rsvps.export_pdf', array_filter(['id' => $event->id, 'rsvp_search' => ($rsvpSearch ?? '') !== '' ? $rsvpSearch : null])) }}"
+            <a id="rsvpExportPdfBtn"
+               data-base-url="{{ route('admin.events.rsvps.export_pdf', $event->id) }}"
+               href="{{ route('admin.events.rsvps.export_pdf', array_filter(['id' => $event->id, 'rsvp_search' => ($rsvpSearch ?? '') !== '' ? $rsvpSearch : null])) }}"
                class="btn btn-sm btn-outline-danger rounded-pill px-3 fw-semibold shadow-sm">
                 <i class="bi bi-file-earmark-pdf-fill me-1"></i> Export PDF
             </a>
         </div>
     </div>
 
-    <div class="card-body p-0">
-        <!-- Desktop Table View (>= 768px) -->
-        <div class="d-none d-md-block table-responsive">
-            <table class="table table-hover align-middle mb-0">
-                <thead class="table-light">
-                    <tr>
-                        <th style="width: 50px;">No</th>
-                        <th>Nama Peserta</th>
-                        <th>Status Konfirmasi</th>
-                        <th>No. WhatsApp / HP</th>
-                        <th>Institusi / PAC</th>
-                        <th>Catatan</th>
-                        <th>Waktu Konfirmasi</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @forelse($rsvps as $index => $r)
-                        <tr>
-                            <td>{{ $rsvps->firstItem() + $index }}</td>
-                            <td>
-                                <strong class="d-block text-dark">{{ $r->name }}</strong>
-                                @if($r->member)
-                                    <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-0.5 rounded-pill">Anggota SIKAP</span>
-                                @else
-                                    <span class="badge bg-light text-secondary border px-2 py-0.5 rounded-pill">Tamu / Umum</span>
-                                @endif
-                            </td>
-                            <td>
-                                <span class="badge {{ $r->status_badge_class }} rounded-pill px-2.5 py-1">
-                                    {{ $r->status_label }}
-                                </span>
-                            </td>
-                            <td>{{ $r->phone ?: '-' }}</td>
-                            <td><span class="fw-semibold text-dark">{{ $r->institution_or_pac ?: '-' }}</span></td>
-                            <td><small class="text-secondary">{{ $r->notes ?: '-' }}</small></td>
-                            <td>
-                                <strong class="d-block text-dark">{{ $r->confirmed_at->translatedFormat('d M Y') }}</strong>
-                                <small class="text-muted"><i class="bi bi-clock me-1"></i> {{ $r->confirmed_at->format('H:i') }} WIB</small>
-                            </td>
-                        </tr>
-                    @empty
-                        <tr>
-                            <td colspan="7" class="text-center py-4 text-muted">
-                                <i class="bi bi-calendar2-x fs-2 d-block mb-2 text-secondary"></i>
-                                @if(($rsvpSearch ?? '') !== '')
-                                    Tidak ditemukan peserta konfirmasi kehadiran dengan nama "<strong>{{ $rsvpSearch }}</strong>".
-                                @else
-                                    Belum ada peserta yang mengisi konfirmasi kehadiran (RSVP).
-                                @endif
-                            </td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
+    <!-- Progress Bar Pencarian AJAX Konfirmasi Kehadiran -->
+    <div id="rsvpSearchProgress" class="progress rounded-0 d-none" style="height: 4px;" role="progressbar" aria-label="Memuat data konfirmasi kehadiran">
+        <div class="progress-bar progress-bar-striped progress-bar-animated bg-primary w-100"></div>
+    </div>
 
-        <!-- Mobile Card View (< 768px) -->
-        <div class="d-md-none p-3 d-flex flex-column gap-3">
-            @forelse($rsvps as $r)
-                <div class="card border rounded-4 shadow-sm bg-white">
-                    <div class="card-body p-3">
-                        <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
-                            <div class="min-w-0">
-                                <h6 class="fw-bold text-dark mb-0 text-break">{{ $r->name }}</h6>
-                                @if($r->member)
-                                    <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill small">Anggota SIKAP</span>
-                                @else
-                                    <span class="badge bg-light text-secondary border rounded-pill small">Tamu / Umum</span>
-                                @endif
-                            </div>
-                            <span class="badge {{ $r->status_badge_class }} rounded-pill flex-shrink-0">
-                                {{ $r->status_label }}
-                            </span>
-                        </div>
-                        <div class="bg-light rounded-3 p-2.5 small">
-                            <div class="d-flex justify-content-between gap-2 mb-1">
-                                <span class="text-muted">Institusi / PAC:</span>
-                                <span class="fw-semibold text-dark text-end">{{ $r->institution_or_pac ?: '-' }}</span>
-                            </div>
-                            <div class="d-flex justify-content-between gap-2 mb-1">
-                                <span class="text-muted">No. HP / WA:</span>
-                                <span class="text-dark text-end">{{ $r->phone ?: '-' }}</span>
-                            </div>
-                            @if($r->notes)
-                                <div class="d-flex justify-content-between gap-2 mb-1">
-                                    <span class="text-muted">Catatan:</span>
-                                    <span class="text-secondary text-end">{{ $r->notes }}</span>
-                                </div>
-                            @endif
-                            <div class="d-flex justify-content-between gap-2">
-                                <span class="text-muted">Waktu Konfirmasi:</span>
-                                <span class="fw-semibold text-dark text-end">{{ $r->confirmed_at->translatedFormat('d M Y, H:i') }} WIB</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            @empty
-                <div class="text-center py-4 text-muted bg-light rounded-4">
-                    <i class="bi bi-calendar2-x fs-2 d-block mb-2 text-secondary"></i>
-                    @if(($rsvpSearch ?? '') !== '')
-                        Tidak ditemukan peserta konfirmasi kehadiran dengan nama "<strong>{{ $rsvpSearch }}</strong>".
-                    @else
-                        Belum ada peserta yang mengisi konfirmasi kehadiran (RSVP).
-                    @endif
-                </div>
-            @endforelse
-        </div>
-
-        <div class="mt-3 d-flex flex-column flex-md-row justify-content-between align-items-center gap-2 px-3 pb-3">
-            <div class="small text-muted">
-                Menampilkan {{ $rsvps->firstItem() ?? 0 }} - {{ $rsvps->lastItem() ?? 0 }} dari total {{ $rsvps->total() }} Konfirmasi Kehadiran
-            </div>
-            <div>
-                {{ $rsvps->links() }}
-            </div>
-        </div>
+    <div class="card-body p-0" id="rsvpTableContainer">
+        @include('admin.events.partials.rsvp_table')
     </div>
 </div>
 
 <!-- Attendees Presence Table Card -->
 <div class="card border-0 shadow-sm rounded-4" id="presence-section">
-    <div class="card-header bg-white border-0 p-3 p-md-4 pb-2 d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-2">
+    <div class="card-header bg-white border-0 p-3 p-md-4 pb-2 d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3">
         <div>
-            <div class="d-flex flex-wrap align-items-center gap-2">
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
                 <h5 class="fw-bold text-dark m-0"><i class="bi bi-people-fill text-success me-2"></i> Daftar Kehadiran Presensi ({{ $event->presences_count }} Orang)</h5>
                 @if($event->isCertificateDownloadable())
-                    <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2.5 py-1 small">
+                    <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-3 py-1 small">
                         <i class="bi bi-award-fill text-warning me-1"></i> Sertifikat PDF Siap Diunduh
                     </span>
                 @elseif($event->certificate_enabled)
-                    <span class="badge bg-warning-subtle text-dark border border-warning-subtle rounded-pill px-2.5 py-1 small" title="{{ $event->certificate_unavailable_message }}">
+                    <span class="badge bg-warning-subtle text-dark border border-warning-subtle rounded-pill px-3 py-1 small" title="{{ $event->certificate_unavailable_message }}">
                         <i class="bi bi-clock-history me-1"></i> Sertifikat Tersedia Setelah Acara Selesai
                     </span>
                 @else
-                    <span class="badge bg-light text-secondary border rounded-pill px-2.5 py-1 small">
+                    <span class="badge bg-light text-secondary border rounded-pill px-3 py-1 small">
                         Sertifikat Nonaktif
                     </span>
                 @endif
@@ -663,174 +560,47 @@
         </div>
     </div>
 
-    <!-- Filter Pencarian Nama & Export PDF Daftar Kehadiran -->
-    <div class="px-3 px-md-4 pb-3 border-bottom d-flex flex-column flex-md-row justify-content-between align-items-stretch align-items-md-center gap-2">
-        <form action="{{ route('admin.events.show', $event->id) }}#presence-section" method="GET" class="d-flex align-items-center gap-2 flex-grow-1" style="max-width: 420px;">
-            @if(($rsvpSearch ?? '') !== '')
-                <input type="hidden" name="rsvp_search" value="{{ $rsvpSearch }}">
-            @endif
+    <!-- Filter Pencarian Nama (Live AJAX) & Export PDF Daftar Kehadiran -->
+    <div class="px-3 px-md-4 pb-3 border-bottom d-flex flex-column flex-md-row justify-content-between align-items-stretch align-items-md-center gap-3">
+        <div class="flex-grow-1" style="max-width: 420px;">
             <div class="input-group input-group-sm">
                 <span class="input-group-text bg-light border-end-0 text-muted">
                     <i class="bi bi-search"></i>
                 </span>
                 <input type="text"
+                       id="presenceSearchInput"
                        name="presence_search"
                        value="{{ $presenceSearch ?? '' }}"
+                       autocomplete="off"
                        class="form-control border-start-0"
-                       placeholder="Cari nama peserta hadir..."
+                       placeholder="Ketik nama peserta hadir..."
                        aria-label="Cari nama peserta hadir">
-                @if(($presenceSearch ?? '') !== '')
-                    <a href="{{ route('admin.events.show', array_filter(['id' => $event->id, 'rsvp_search' => ($rsvpSearch ?? '') !== '' ? $rsvpSearch : null])) }}#presence-section"
-                       class="btn btn-outline-secondary"
-                       title="Reset pencarian">
-                        <i class="bi bi-x-lg"></i>
-                    </a>
-                @endif
-                <button type="submit" class="btn btn-success fw-semibold px-3">Cari</button>
+                <button type="button"
+                        id="presenceSearchClear"
+                        class="btn btn-outline-secondary {{ ($presenceSearch ?? '') === '' ? 'd-none' : '' }}"
+                        title="Hapus pencarian"
+                        aria-label="Hapus pencarian">
+                    <i class="bi bi-x-lg"></i>
+                </button>
             </div>
-        </form>
+        </div>
         <div class="d-flex flex-wrap align-items-center gap-2 flex-shrink-0">
-            <a href="{{ route('admin.events.presences.export_pdf', array_filter(['id' => $event->id, 'presence_search' => ($presenceSearch ?? '') !== '' ? $presenceSearch : null])) }}"
+            <a id="presenceExportPdfBtn"
+               data-base-url="{{ route('admin.events.presences.export_pdf', $event->id) }}"
+               href="{{ route('admin.events.presences.export_pdf', array_filter(['id' => $event->id, 'presence_search' => ($presenceSearch ?? '') !== '' ? $presenceSearch : null])) }}"
                class="btn btn-sm btn-outline-danger rounded-pill px-3 fw-semibold shadow-sm">
                 <i class="bi bi-file-earmark-pdf-fill me-1"></i> Export PDF
             </a>
         </div>
     </div>
 
-    <div class="card-body p-0">
-        <!-- Desktop Table View (>= 768px) -->
-        <div class="d-none d-md-block table-responsive">
-            <table class="table table-hover align-middle mb-0">
-                <thead class="table-light">
-                    <tr>
-                        <th style="width: 50px;">No</th>
-                        <th>Nama Peserta</th>
-                        <th>NIK / No. Anggota</th>
-                        <th>No. WhatsApp / HP</th>
-                        <th>Institusi / PAC</th>
-                        <th>Waktu Presensi</th>
-                        <th>Sertifikat (PDF)</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @forelse($presences as $index => $p)
-                        <tr>
-                            <td>{{ $presences->firstItem() + $index }}</td>
-                            <td>
-                                <strong class="d-block text-dark">{{ $p->name }}</strong>
-                                @if($p->member)
-                                    <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-0.5 rounded-pill">Anggota SIKAP</span>
-                                @else
-                                    <span class="badge bg-light text-secondary border px-2 py-0.5 rounded-pill">Tamu / Umum</span>
-                                @endif
-                            </td>
-                            <td><code>{{ $p->nik_or_member_number ?: '-' }}</code></td>
-                            <td>{{ $p->phone ?: '-' }}</td>
-                            <td><span class="fw-semibold text-dark">{{ $p->institution_or_pac ?: '-' }}</span></td>
-                            <td>
-                                <strong class="d-block text-dark">{{ $p->attended_at->translatedFormat('d M Y') }}</strong>
-                                <small class="text-muted"><i class="bi bi-clock me-1"></i> {{ $p->attended_at->format('H:i:s') }} WIB</small>
-                            </td>
-                            <td>
-                                @if($p->certificate_number)
-                                    <code class="d-block small text-success mb-1">{{ $p->certificate_number }}</code>
-                                @endif
-                                @if($event->isCertificateDownloadable())
-                                    <a href="{{ route('admin.events.presences.certificate', [$event->id, $p->id]) }}" class="btn btn-sm btn-outline-success rounded-pill px-2.5 py-1 fw-semibold" title="Unduh Sertifikat PDF">
-                                        <i class="bi bi-file-earmark-pdf-fill me-1"></i> Unduh PDF
-                                    </a>
-                                @elseif($event->certificate_enabled)
-                                    <span class="badge bg-light text-secondary border rounded-pill px-2.5 py-1 small" title="{{ $event->certificate_unavailable_message }}">
-                                        <i class="bi bi-lock-fill me-1"></i> Menunggu Acara Selesai
-                                    </span>
-                                @else
-                                    <span class="text-muted small">Nonaktif</span>
-                                @endif
-                            </td>
-                        </tr>
-                    @empty
-                        <tr>
-                            <td colspan="7" class="text-center py-5 text-muted">
-                                <i class="bi bi-person-x fs-1 d-block mb-2 text-secondary"></i>
-                                @if(($presenceSearch ?? '') !== '')
-                                    Tidak ditemukan peserta hadir dengan nama "<strong>{{ $presenceSearch }}</strong>".
-                                @else
-                                    Belum ada data presensi yang masuk.
-                                @endif
-                            </td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
+    <!-- Progress Bar Pencarian AJAX Daftar Kehadiran -->
+    <div id="presenceSearchProgress" class="progress rounded-0 d-none" style="height: 4px;" role="progressbar" aria-label="Memuat data daftar kehadiran">
+        <div class="progress-bar progress-bar-striped progress-bar-animated bg-success w-100"></div>
+    </div>
 
-        <!-- Mobile Card View (< 768px) -->
-        <div class="d-md-none p-3 d-flex flex-column gap-3">
-            @forelse($presences as $index => $p)
-                <div class="card border rounded-4 shadow-sm bg-white">
-                    <div class="card-body p-3">
-                        <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
-                            <div class="min-w-0">
-                                <h6 class="fw-bold text-dark mb-0 text-break">{{ $p->name }}</h6>
-                                <code class="small">{{ $p->nik_or_member_number ?: '-' }}</code>
-                            </div>
-                            @if($p->member)
-                                <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill flex-shrink-0">Anggota SIKAP</span>
-                            @else
-                                <span class="badge bg-light text-secondary border rounded-pill flex-shrink-0">Tamu / Umum</span>
-                            @endif
-                        </div>
-                        <div class="bg-light rounded-3 p-2.5 small mb-2.5">
-                            <div class="d-flex justify-content-between gap-2 mb-1">
-                                <span class="text-muted">Institusi / PAC:</span>
-                                <span class="fw-semibold text-dark text-end">{{ $p->institution_or_pac ?: '-' }}</span>
-                            </div>
-                            <div class="d-flex justify-content-between gap-2 mb-1">
-                                <span class="text-muted">No. HP / WA:</span>
-                                <span class="text-dark text-end">{{ $p->phone ?: '-' }}</span>
-                            </div>
-                            <div class="d-flex justify-content-between gap-2 mb-1">
-                                <span class="text-muted">Waktu Hadir:</span>
-                                <span class="fw-semibold text-dark text-end">{{ $p->attended_at->translatedFormat('d M Y') }}, {{ $p->attended_at->format('H:i:s') }} WIB</span>
-                            </div>
-                            @if($p->certificate_number)
-                                <div class="d-flex justify-content-between gap-2">
-                                    <span class="text-muted">No. Sertifikat:</span>
-                                    <code class="text-success text-end">{{ $p->certificate_number }}</code>
-                                </div>
-                            @endif
-                        </div>
-                        @if($event->isCertificateDownloadable())
-                            <a href="{{ route('admin.events.presences.certificate', [$event->id, $p->id]) }}" class="btn btn-sm btn-outline-success rounded-pill w-100 fw-semibold">
-                                <i class="bi bi-file-earmark-pdf-fill me-1"></i> Unduh Sertifikat (PDF)
-                            </a>
-                        @elseif($event->certificate_enabled)
-                            <div class="text-center text-muted small bg-light rounded-pill py-1.5 px-2 border">
-                                <i class="bi bi-lock-fill me-1"></i> Sertifikat tersedia setelah acara selesai
-                            </div>
-                        @endif
-                    </div>
-                </div>
-            @empty
-                <div class="text-center py-5 text-muted bg-light rounded-4">
-                    <i class="bi bi-person-x fs-1 d-block mb-2 text-secondary"></i>
-                    @if(($presenceSearch ?? '') !== '')
-                        Tidak ditemukan peserta hadir dengan nama "<strong>{{ $presenceSearch }}</strong>".
-                    @else
-                        Belum ada data presensi yang masuk.
-                    @endif
-                </div>
-            @endforelse
-        </div>
-
-        <div class="mt-3 d-flex flex-column flex-md-row justify-content-between align-items-center gap-2 px-3 pb-3">
-            <div class="small text-muted">
-                Menampilkan {{ $presences->firstItem() ?? 0 }} - {{ $presences->lastItem() ?? 0 }} dari total {{ $presences->total() }} Peserta Presensi
-            </div>
-            <div>
-                {{ $presences->links() }}
-            </div>
-        </div>
+    <div class="card-body p-0" id="presenceTableContainer">
+        @include('admin.events.partials.presence_table')
     </div>
 </div>
 
@@ -1203,4 +973,171 @@
 </script>
 @endpush
 @endif
+
+@push('scripts')
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        // Live AJAX Search + Progress Bar untuk Tabel RSVP & Daftar Kehadiran
+        const eventShowBaseUrl = @json(route('admin.events.show', $event->id));
+
+        function setupAjaxTableSearch(config) {
+            const input = document.getElementById(config.inputId);
+            const clearBtn = document.getElementById(config.clearBtnId);
+            const progressEl = document.getElementById(config.progressId);
+            const container = document.getElementById(config.containerId);
+            const exportBtn = document.getElementById(config.exportBtnId);
+
+            if (!input || !container) {
+                return;
+            }
+
+            let debounceTimer = null;
+            let activeController = null;
+
+            function updateExportLink(term) {
+                if (!exportBtn) {
+                    return;
+                }
+                const base = exportBtn.getAttribute('data-base-url');
+                if (!base) {
+                    return;
+                }
+                const url = new URL(base, window.location.origin);
+                if (term) {
+                    url.searchParams.set(config.queryParam, term);
+                }
+                exportBtn.setAttribute('href', url.toString());
+            }
+
+            function toggleClearButton(term) {
+                if (!clearBtn) {
+                    return;
+                }
+                clearBtn.classList.toggle('d-none', term.length === 0);
+            }
+
+            async function loadTable(customUrl = null) {
+                const term = input.value.trim();
+                toggleClearButton(term);
+                updateExportLink(term);
+
+                if (activeController) {
+                    activeController.abort();
+                }
+                activeController = new AbortController();
+
+                const url = new URL(customUrl || eventShowBaseUrl, window.location.origin);
+                url.searchParams.set('ajax_section', config.ajaxSection);
+                if (term) {
+                    url.searchParams.set(config.queryParam, term);
+                } else {
+                    url.searchParams.delete(config.queryParam);
+                }
+
+                if (progressEl) {
+                    progressEl.classList.remove('d-none');
+                }
+                container.style.opacity = '0.55';
+                container.style.transition = 'opacity 150ms ease';
+
+                try {
+                    const response = await fetch(url.toString(), {
+                        headers: {
+                            'X-Requested-With': 'XMLHttpRequest',
+                            'Accept': 'text/html',
+                        },
+                        signal: activeController.signal,
+                    });
+
+                    if (!response.ok) {
+                        throw new Error('Gagal memuat data');
+                    }
+
+                    const html = await response.text();
+                    container.innerHTML = html;
+                } catch (err) {
+                    if (err.name === 'AbortError') {
+                        return;
+                    }
+                    console.error('AJAX search error:', err);
+                } finally {
+                    if (activeController && !activeController.signal.aborted) {
+                        if (progressEl) {
+                            progressEl.classList.add('d-none');
+                        }
+                        container.style.opacity = '1';
+                    }
+                }
+            }
+
+            input.addEventListener('input', function () {
+                const term = input.value.trim();
+                toggleClearButton(term);
+                updateExportLink(term);
+
+                if (debounceTimer) {
+                    clearTimeout(debounceTimer);
+                }
+                if (progressEl) {
+                    progressEl.classList.remove('d-none');
+                }
+                debounceTimer = setTimeout(function () {
+                    loadTable();
+                }, 300);
+            });
+
+            input.addEventListener('keydown', function (e) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    if (debounceTimer) {
+                        clearTimeout(debounceTimer);
+                    }
+                    loadTable();
+                }
+            });
+
+            if (clearBtn) {
+                clearBtn.addEventListener('click', function () {
+                    input.value = '';
+                    input.focus();
+                    if (debounceTimer) {
+                        clearTimeout(debounceTimer);
+                    }
+                    loadTable();
+                });
+            }
+
+            // Delegasi klik paginasi agar pindah halaman juga berjalan via AJAX
+            container.addEventListener('click', function (e) {
+                const link = e.target.closest('.pagination a');
+                if (!link || !link.href) {
+                    return;
+                }
+                e.preventDefault();
+                loadTable(link.href);
+            });
+        }
+
+        setupAjaxTableSearch({
+            inputId: 'rsvpSearchInput',
+            clearBtnId: 'rsvpSearchClear',
+            progressId: 'rsvpSearchProgress',
+            containerId: 'rsvpTableContainer',
+            exportBtnId: 'rsvpExportPdfBtn',
+            ajaxSection: 'rsvps',
+            queryParam: 'rsvp_search',
+        });
+
+        setupAjaxTableSearch({
+            inputId: 'presenceSearchInput',
+            clearBtnId: 'presenceSearchClear',
+            progressId: 'presenceSearchProgress',
+            containerId: 'presenceTableContainer',
+            exportBtnId: 'presenceExportPdfBtn',
+            ajaxSection: 'presences',
+            queryParam: 'presence_search',
+        });
+    });
+</script>
+@endpush
 @endsection

@@ -1,0 +1,115 @@
+<!-- Desktop Table View (>= 768px) -->
+<div class="d-none d-md-block table-responsive">
+    <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+            <tr>
+                <th style="width: 50px;">No</th>
+                <th>Nama Peserta</th>
+                <th>Status Konfirmasi</th>
+                <th>No. WhatsApp / HP</th>
+                <th>Institusi / PAC</th>
+                <th>Catatan</th>
+                <th>Waktu Konfirmasi</th>
+            </tr>
+        </thead>
+        <tbody>
+            @forelse($rsvps as $index => $r)
+                <tr>
+                    <td>{{ $rsvps->firstItem() + $index }}</td>
+                    <td>
+                        <strong class="d-block text-dark">{{ $r->name }}</strong>
+                        @if($r->member)
+                            <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1 rounded-pill mt-1">Anggota SIKAP</span>
+                        @else
+                            <span class="badge bg-light text-secondary border px-2 py-1 rounded-pill mt-1">Tamu / Umum</span>
+                        @endif
+                    </td>
+                    <td>
+                        <span class="badge {{ $r->status_badge_class }} rounded-pill px-3 py-1">
+                            {{ $r->status_label }}
+                        </span>
+                    </td>
+                    <td>{{ $r->phone ?: '-' }}</td>
+                    <td><span class="fw-semibold text-dark">{{ $r->institution_or_pac ?: '-' }}</span></td>
+                    <td><small class="text-secondary">{{ $r->notes ?: '-' }}</small></td>
+                    <td>
+                        <strong class="d-block text-dark">{{ $r->confirmed_at->translatedFormat('d M Y') }}</strong>
+                        <small class="text-muted"><i class="bi bi-clock me-1"></i> {{ $r->confirmed_at->format('H:i') }} WIB</small>
+                    </td>
+                </tr>
+            @empty
+                <tr>
+                    <td colspan="7" class="text-center py-4 text-muted">
+                        <i class="bi bi-calendar2-x fs-2 d-block mb-2 text-secondary"></i>
+                        @if(($rsvpSearch ?? '') !== '')
+                            Tidak ditemukan peserta konfirmasi kehadiran dengan nama "<strong>{{ $rsvpSearch }}</strong>".
+                        @else
+                            Belum ada peserta yang mengisi konfirmasi kehadiran (RSVP).
+                        @endif
+                    </td>
+                </tr>
+            @endforelse
+        </tbody>
+    </table>
+</div>
+
+<!-- Mobile Card View (< 768px) -->
+<div class="d-md-none p-3 d-flex flex-column gap-3">
+    @forelse($rsvps as $r)
+        <div class="card border rounded-4 shadow-sm bg-white">
+            <div class="card-body p-3">
+                <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                    <div class="min-w-0">
+                        <h6 class="fw-bold text-dark mb-1 text-break">{{ $r->name }}</h6>
+                        @if($r->member)
+                            <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill small">Anggota SIKAP</span>
+                        @else
+                            <span class="badge bg-light text-secondary border rounded-pill small">Tamu / Umum</span>
+                        @endif
+                    </div>
+                    <span class="badge {{ $r->status_badge_class }} rounded-pill flex-shrink-0">
+                        {{ $r->status_label }}
+                    </span>
+                </div>
+                <div class="bg-light rounded-3 p-3 small">
+                    <div class="d-flex justify-content-between gap-2 mb-1">
+                        <span class="text-muted">Institusi / PAC:</span>
+                        <span class="fw-semibold text-dark text-end">{{ $r->institution_or_pac ?: '-' }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between gap-2 mb-1">
+                        <span class="text-muted">No. HP / WA:</span>
+                        <span class="text-dark text-end">{{ $r->phone ?: '-' }}</span>
+                    </div>
+                    @if($r->notes)
+                        <div class="d-flex justify-content-between gap-2 mb-1">
+                            <span class="text-muted">Catatan:</span>
+                            <span class="text-secondary text-end">{{ $r->notes }}</span>
+                        </div>
+                    @endif
+                    <div class="d-flex justify-content-between gap-2">
+                        <span class="text-muted">Waktu Konfirmasi:</span>
+                        <span class="fw-semibold text-dark text-end">{{ $r->confirmed_at->translatedFormat('d M Y, H:i') }} WIB</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    @empty
+        <div class="text-center py-4 text-muted bg-light rounded-4">
+            <i class="bi bi-calendar2-x fs-2 d-block mb-2 text-secondary"></i>
+            @if(($rsvpSearch ?? '') !== '')
+                Tidak ditemukan peserta konfirmasi kehadiran dengan nama "<strong>{{ $rsvpSearch }}</strong>".
+            @else
+                Belum ada peserta yang mengisi konfirmasi kehadiran (RSVP).
+            @endif
+        </div>
+    @endforelse
+</div>
+
+<div class="mt-3 d-flex flex-column flex-md-row justify-content-between align-items-center gap-2 px-3 pb-3">
+    <div class="small text-muted">
+        Menampilkan {{ $rsvps->firstItem() ?? 0 }} - {{ $rsvps->lastItem() ?? 0 }} dari total {{ $rsvps->total() }} Konfirmasi Kehadiran
+    </div>
+    <div>
+        {{ $rsvps->links() }}
+    </div>
+</div>

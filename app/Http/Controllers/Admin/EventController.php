@@ -495,18 +495,39 @@ class EventController extends Controller
 
         $presenceSearch = trim((string) $request->query('presence_search', ''));
         $rsvpSearch = trim((string) $request->query('rsvp_search', ''));
+        $ajaxSection = $request->ajax() ? (string) $request->query('ajax_section', '') : '';
+
+        if ($ajaxSection === 'rsvps') {
+            $rsvpsQuery = $event->rsvps()->with(['member', 'user'])->latest('confirmed_at');
+            if ($rsvpSearch !== '') {
+                $rsvpsQuery->where('name', 'like', "%{$rsvpSearch}%");
+            }
+            $rsvps = $rsvpsQuery->paginate(20, ['*'], 'rsvp_page')->appends($request->except(['ajax_section', '_t']));
+
+            return view('admin.events.partials.rsvp_table', compact('event', 'rsvps', 'rsvpSearch'));
+        }
+
+        if ($ajaxSection === 'presences') {
+            $presencesQuery = $event->presences()->with(['member', 'user'])->latest('attended_at');
+            if ($presenceSearch !== '') {
+                $presencesQuery->where('name', 'like', "%{$presenceSearch}%");
+            }
+            $presences = $presencesQuery->paginate(20)->appends($request->except(['ajax_section', '_t']));
+
+            return view('admin.events.partials.presence_table', compact('event', 'presences', 'presenceSearch'));
+        }
 
         $presencesQuery = $event->presences()->with(['member', 'user'])->latest('attended_at');
         if ($presenceSearch !== '') {
             $presencesQuery->where('name', 'like', "%{$presenceSearch}%");
         }
-        $presences = $presencesQuery->paginate(20)->withQueryString();
+        $presences = $presencesQuery->paginate(20)->appends($request->except(['ajax_section', '_t']));
 
         $rsvpsQuery = $event->rsvps()->with(['member', 'user'])->latest('confirmed_at');
         if ($rsvpSearch !== '') {
             $rsvpsQuery->where('name', 'like', "%{$rsvpSearch}%");
         }
-        $rsvps = $rsvpsQuery->paginate(20, ['*'], 'rsvp_page')->withQueryString();
+        $rsvps = $rsvpsQuery->paginate(20, ['*'], 'rsvp_page')->appends($request->except(['ajax_section', '_t']));
 
         $rsvpCounts = [
             'hadir' => $event->rsvps()->where('attendance_status', EventRsvp::STATUS_HADIR)->count(),
