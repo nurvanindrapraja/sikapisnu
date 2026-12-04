@@ -227,24 +227,38 @@
             padding: 0 5mm;
         }
         .sig-box {
-            height: 22mm;
+            height: 24mm;
             position: relative;
             text-align: center;
             margin: 0 auto;
         }
+        .sig-align-table {
+            width: 100%;
+            height: 24mm;
+            border-collapse: collapse;
+        }
+        .sig-align-table td {
+            height: 24mm;
+            width: 100%;
+            padding: 0 !important;
+            text-align: center;
+            vertical-align: bottom !important;
+        }
         .sig-box img.sig-img {
             position: relative;
             z-index: 2;
-            max-height: 21mm;
-            max-width: 52mm;
+            top: 3mm;
+            max-height: 22mm;
+            max-width: 54mm;
             display: inline-block;
-            vertical-align: middle;
+            vertical-align: bottom;
+            margin-bottom: -2mm;
         }
         /* Stempel dibubuhkan pada tanda tangan Sekretaris */
         .sig-box img.stamp-img {
             position: absolute;
             z-index: 1;
-            top: -2.5mm;
+            top: 1.5mm;
             left: 50%;
             margin-left: -26mm;
             width: 26mm;
@@ -257,7 +271,7 @@
             font-weight: bold;
             text-decoration: underline;
             color: #111827;
-            margin-top: 0.8mm;
+            margin-top: 0;
         }
         .signer-role {
             font-family: "DejaVu Sans", sans-serif;
@@ -356,9 +370,15 @@
                 <!-- Kiri: Ketua Penyelenggara -->
                 <td>
                     <div class="sig-box">
-                        @if($chairman_signature_data_uri)
-                            <img src="{{ $chairman_signature_data_uri }}" class="sig-img" alt="TTD Ketua">
-                        @endif
+                        <table class="sig-align-table">
+                            <tr>
+                                <td>
+                                    @if($chairman_signature_data_uri)
+                                        <img src="{{ $chairman_signature_data_uri }}" class="sig-img" alt="TTD Ketua">
+                                    @endif
+                                </td>
+                            </tr>
+                        </table>
                     </div>
                     <div class="signer-name">{{ $chairman_name }}</div>
                     <div class="signer-role">{{ $chairman_role_label ?? 'Ketua' }}</div>
@@ -367,9 +387,15 @@
                 <!-- Kanan: Sekretaris Penyelenggara + Stempel -->
                 <td>
                     <div class="sig-box">
-                        @if($secretary_signature_data_uri)
-                            <img src="{{ $secretary_signature_data_uri }}" class="sig-img" alt="TTD Sekretaris">
-                        @endif
+                        <table class="sig-align-table">
+                            <tr>
+                                <td>
+                                    @if($secretary_signature_data_uri)
+                                        <img src="{{ $secretary_signature_data_uri }}" class="sig-img" alt="TTD Sekretaris">
+                                    @endif
+                                </td>
+                            </tr>
+                        </table>
                         @if($stamp_data_uri)
                             <img src="{{ $stamp_data_uri }}" class="stamp-img" alt="Stempel Resmi">
                         @endif
