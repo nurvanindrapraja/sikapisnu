@@ -101,12 +101,30 @@ class EventCertificateTest extends TestCase
         $this->assertEquals('PC ISNU Kota Surabaya', $viewData['organizer_name']);
         $this->assertEquals('Ketua PC ISNU Kota Surabaya', $viewData['chairman_label']);
         $this->assertEquals('Sekretaris PC ISNU Kota Surabaya', $viewData['secretary_label']);
+        $this->assertEquals('Ketua', $viewData['chairman_role_label']);
+        $this->assertEquals('Sekretaris', $viewData['secretary_role_label']);
         $this->assertEquals('H. Ketua PC ISNU', $viewData['chairman_name']);
         $this->assertEquals('Dr. Sekretaris PC ISNU', $viewData['secretary_name']);
         $this->assertEquals('3 Desember 2026', $viewData['formattedEventDate']);
         $this->assertNotNull($viewData['chairman_signature_data_uri']);
         $this->assertNotNull($viewData['secretary_signature_data_uri']);
         $this->assertNotNull($viewData['stamp_data_uri']);
+
+        // Pastikan template PDF menulis "Ketua" & "Sekretaris" di bawah nama dan menampilkan gambar TTD
+        $renderedHtml = view('pdf.event_certificate', $viewData)->render();
+        $this->assertStringContainsString('<div class="signer-name">H. Ketua PC ISNU</div>', $renderedHtml);
+        $this->assertStringContainsString('<div class="signer-role">Ketua</div>', $renderedHtml);
+        $this->assertStringContainsString('<div class="signer-name">Dr. Sekretaris PC ISNU</div>', $renderedHtml);
+        $this->assertStringContainsString('<div class="signer-role">Sekretaris</div>', $renderedHtml);
+        $this->assertStringNotContainsString('<div class="signer-role">Ketua PC ISNU Kota Surabaya</div>', $renderedHtml);
+        $this->assertStringContainsString('alt="TTD Ketua"', $renderedHtml);
+        $this->assertStringContainsString('alt="TTD Sekretaris"', $renderedHtml);
+
+        // Pastikan fallback TTD dari profil Member tetap terbaca meskipun User::signature_path kosong
+        $chairPc->update(['signature_path' => null]);
+        $chairPc->member()->update(['signature_path' => 'signatures/chair_pc.png']);
+        $fallbackViewData = $service->buildViewData($presence1->fresh());
+        $this->assertNotNull($fallbackViewData['chairman_signature_data_uri']);
 
         // Setelah acara selesai: public PDF download works and returns real PDF content
         $pdfResp = $this->get(route('event.certificate.download', $presence1->certificate_token));

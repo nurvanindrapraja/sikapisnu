@@ -181,10 +181,12 @@ class EventCertificateService
                 'organizer_short' => $organizerShort,
                 'chairman_label' => 'Ketua '.$organizerShort,
                 'secretary_label' => 'Sekretaris '.$organizerShort,
+                'chairman_role_label' => 'Ketua',
+                'secretary_role_label' => 'Sekretaris',
                 'chairman_name' => $chairPosition?->member?->full_name ?? '....................................',
                 'secretary_name' => $secPosition?->member?->full_name ?? '....................................',
-                'chairman_signature_data_uri' => $this->storageImageToDataUri($chairPosition?->member?->user?->signature_path),
-                'secretary_signature_data_uri' => $this->storageImageToDataUri($secPosition?->member?->user?->signature_path),
+                'chairman_signature_data_uri' => $this->resolveOfficerSignatureDataUri($chairPosition, 'chairman', $pac),
+                'secretary_signature_data_uri' => $this->resolveOfficerSignatureDataUri($secPosition, 'secretary', $pac),
                 'stamp_data_uri' => $stampDataUri,
             ];
         }
@@ -218,10 +220,12 @@ class EventCertificateService
             'organizer_short' => 'PC ISNU Kota Surabaya',
             'chairman_label' => 'Ketua PC ISNU Kota Surabaya',
             'secretary_label' => 'Sekretaris PC ISNU Kota Surabaya',
+            'chairman_role_label' => 'Ketua',
+            'secretary_role_label' => 'Sekretaris',
             'chairman_name' => $chairPosition?->member?->full_name ?? '....................................',
             'secretary_name' => $secPosition?->member?->full_name ?? '....................................',
-            'chairman_signature_data_uri' => $this->storageImageToDataUri($chairPosition?->member?->user?->signature_path),
-            'secretary_signature_data_uri' => $this->storageImageToDataUri($secPosition?->member?->user?->signature_path),
+            'chairman_signature_data_uri' => $this->resolveOfficerSignatureDataUri($chairPosition, 'chairman', null),
+            'secretary_signature_data_uri' => $this->resolveOfficerSignatureDataUri($secPosition, 'secretary', null),
             'stamp_data_uri' => $stampDataUri,
         ];
     }
@@ -334,20 +338,69 @@ class EventCertificateService
         return $this->resolvePcStampDataUri(null);
     }
 
+    /**
+     * Resolusi gambar TTD Ketua/Sekretaris dari akun User, profil Member, maupun surat resmi terakhir.
+     */
+    protected function resolveOfficerSignatureDataUri(?Position $position, string $role, ?Pac $pac = null): ?string
+    {
+        $candidates = array_filter([
+            $position?->member?->user?->signature_path,
+            $position?->member?->signature_path,
+        ]);
+
+        foreach ($candidates as $path) {
+            $dataUri = $this->storageImageToDataUri($path);
+            if ($dataUri !== null) {
+                return $dataUri;
+            }
+        }
+
+        // Fallback ke TTD resmi yang pernah digunakan pada surat terakhir di tingkat penyelenggara yang sama
+        $column = $role === 'chairman' ? 'chairman_signature_path' : 'secretary_signature_path';
+        $letterQuery = Letter::query()->whereNotNull($column)->where($column, '!=', '');
+        if ($pac) {
+            $letterQuery->where('pac_id', $pac->id);
+        } else {
+            $letterQuery->whereNull('pac_id');
+        }
+
+        $letterSigPath = $letterQuery->latest('id')->value($column);
+        if (is_string($letterSigPath) && $letterSigPath !== '') {
+            $dataUri = $this->storageImageToDataUri($letterSigPath);
+            if ($dataUri !== null) {
+                return $dataUri;
+            }
+        }
+
+        return null;
+    }
+
     protected function storageImageToDataUri(?string $relativePath): ?string
     {
-        if (! $relativePath || ! Storage::disk('public')->exists($relativePath)) {
+        if (! $relativePath) {
+            return null;
+        }
+
+        $normalized = ltrim((string) preg_replace('#^/?storage/#', '', trim($relativePath)), '/');
+        if ($normalized === '') {
             return null;
         }
 
         try {
-            $bytes = Storage::disk('public')->get($relativePath);
-            if ($bytes === '' || $bytes === null) {
+            $bytes = null;
+            if (Storage::disk('public')->exists($normalized)) {
+                $bytes = Storage::disk('public')->get($normalized);
+            } elseif (file_exists(public_path('storage/'.$normalized))) {
+                $bytes = file_get_contents(public_path('storage/'.$normalized));
+            } elseif (file_exists(storage_path('app/public/'.$normalized))) {
+                $bytes = file_get_contents(storage_path('app/public/'.$normalized));
+            }
+
+            if (! is_string($bytes) || $bytes === '') {
                 return null;
             }
-            $mime = $this->detectImageMime($relativePath, $bytes);
 
-            return "data:{$mime};base64,".base64_encode($bytes);
+            return $this->bytesToDompdfDataUri($normalized, $bytes);
         } catch (\Throwable $e) {
             Log::warning('Failed reading storage image for certificate: '.$e->getMessage());
 
@@ -366,9 +419,8 @@ class EventCertificateService
             if ($bytes === false || $bytes === '') {
                 return null;
             }
-            $mime = $this->detectImageMime($absolutePath, $bytes);
 
-            return "data:{$mime};base64,".base64_encode($bytes);
+            return $this->bytesToDompdfDataUri($absolutePath, $bytes);
         } catch (\Throwable $e) {
             Log::warning('Failed reading public file for certificate: '.$e->getMessage());
 
@@ -376,8 +428,43 @@ class EventCertificateService
         }
     }
 
+    /**
+     * Konversi bytes gambar menjadi data URI yang kompatibel dengan DomPDF (termasuk konversi WebP ke PNG).
+     */
+    protected function bytesToDompdfDataUri(string $path, string $bytes): string
+    {
+        $mime = $this->detectImageMime($path, $bytes);
+
+        if ($mime === 'image/webp' && function_exists('imagecreatefromstring') && function_exists('imagepng')) {
+            $img = @imagecreatefromstring($bytes);
+            if ($img !== false) {
+                imagesavealpha($img, true);
+                ob_start();
+                imagepng($img);
+                $pngBytes = ob_get_clean();
+                imagedestroy($img);
+                if (is_string($pngBytes) && $pngBytes !== '') {
+                    return 'data:image/png;base64,'.base64_encode($pngBytes);
+                }
+            }
+        }
+
+        return "data:{$mime};base64,".base64_encode($bytes);
+    }
+
     protected function detectImageMime(string $path, string $bytes): string
     {
+        if (function_exists('finfo_open')) {
+            $finfo = @finfo_open(FILEINFO_MIME_TYPE);
+            if ($finfo) {
+                $detected = @finfo_buffer($finfo, $bytes);
+                @finfo_close($finfo);
+                if (is_string($detected) && str_starts_with($detected, 'image/')) {
+                    return $detected;
+                }
+            }
+        }
+
         $ext = strtolower(pathinfo($path, PATHINFO_EXTENSION));
 
         return match ($ext) {

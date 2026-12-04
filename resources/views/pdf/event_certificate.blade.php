@@ -206,7 +206,14 @@
         .issue-date {
             font-size: 9.2pt;
             color: #1f2937;
-            margin: 0 0 1.8mm 0;
+            margin: 0 0 0.6mm 0;
+        }
+        .sig-org-title {
+            font-family: "DejaVu Sans", sans-serif;
+            font-size: 9.2pt;
+            font-weight: bold;
+            color: #0b4628;
+            margin: 0 0 1.2mm 0;
         }
         .sig-table {
             width: 84%;
@@ -219,31 +226,27 @@
             vertical-align: top;
             padding: 0 5mm;
         }
-        .signer-role {
-            font-family: "DejaVu Sans", sans-serif;
-            font-size: 9.2pt;
-            font-weight: bold;
-            color: #1f2937;
-            margin-bottom: 1mm;
-        }
         .sig-box {
-            height: 21mm;
+            height: 22mm;
             position: relative;
             text-align: center;
             margin: 0 auto;
         }
         .sig-box img.sig-img {
-            max-height: 20mm;
-            max-width: 54mm;
+            position: relative;
+            z-index: 2;
+            max-height: 21mm;
+            max-width: 52mm;
             display: inline-block;
             vertical-align: middle;
         }
         /* Stempel dibubuhkan pada tanda tangan Sekretaris */
         .sig-box img.stamp-img {
             position: absolute;
-            top: -3.5mm;
+            z-index: 1;
+            top: -2.5mm;
             left: 50%;
-            margin-left: -25mm;
+            margin-left: -26mm;
             width: 26mm;
             height: 26mm;
             opacity: 0.85;
@@ -254,7 +257,14 @@
             font-weight: bold;
             text-decoration: underline;
             color: #111827;
-            margin-top: 1mm;
+            margin-top: 0.8mm;
+        }
+        .signer-role {
+            font-family: "DejaVu Sans", sans-serif;
+            font-size: 9pt;
+            font-weight: normal;
+            color: #374151;
+            margin-top: 0.8mm;
         }
 
         /* QR Verifikasi di pojok kiri bawah */
@@ -339,23 +349,23 @@
 
         <!-- Tanggal Terbit & Tanda Tangan Penyelenggara -->
         <div class="issue-date">Surabaya, {{ $formattedEventDate }}</div>
+        <div class="sig-org-title">{{ $organizer_name }}</div>
 
         <table class="sig-table">
             <tr>
                 <!-- Kiri: Ketua Penyelenggara -->
                 <td>
-                    <div class="signer-role">{{ $chairman_label }}</div>
                     <div class="sig-box">
                         @if($chairman_signature_data_uri)
                             <img src="{{ $chairman_signature_data_uri }}" class="sig-img" alt="TTD Ketua">
                         @endif
                     </div>
                     <div class="signer-name">{{ $chairman_name }}</div>
+                    <div class="signer-role">{{ $chairman_role_label ?? 'Ketua' }}</div>
                 </td>
 
                 <!-- Kanan: Sekretaris Penyelenggara + Stempel -->
                 <td>
-                    <div class="signer-role">{{ $secretary_label }}</div>
                     <div class="sig-box">
                         @if($secretary_signature_data_uri)
                             <img src="{{ $secretary_signature_data_uri }}" class="sig-img" alt="TTD Sekretaris">
@@ -365,6 +375,7 @@
                         @endif
                     </div>
                     <div class="signer-name">{{ $secretary_name }}</div>
+                    <div class="signer-role">{{ $secretary_role_label ?? 'Sekretaris' }}</div>
                 </td>
             </tr>
         </table>
