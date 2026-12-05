@@ -56,6 +56,25 @@ class Member extends Model
         return $this->user?->signature_url;
     }
 
+    /**
+     * Menyamarkan NIK dengan menampilkan 5 digit awal dan mengganti sisanya dengan tanda bintang (*).
+     * Contoh: 3515142106860006 -> 35151***********
+     */
+    public function getMaskedNikAttribute(): string
+    {
+        $nik = trim((string) ($this->nik ?? ''));
+        if ($nik === '') {
+            return '-';
+        }
+
+        $length = mb_strlen($nik);
+        if ($length <= 5) {
+            return str_repeat('*', $length);
+        }
+
+        return mb_substr($nik, 0, 5).str_repeat('*', $length - 5);
+    }
+
     public function verifier()
     {
         return $this->belongsTo(User::class, 'verified_by');

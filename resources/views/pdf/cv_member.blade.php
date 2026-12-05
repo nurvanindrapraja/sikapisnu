@@ -268,7 +268,7 @@
         <tr>
             <td class="info-label">NIK (No. KTP)</td>
             <td class="info-colon">:</td>
-            <td class="info-value">{{ $member->nik ?? '-' }}</td>
+            <td class="info-value">{{ $member->masked_nik }}</td>
         </tr>
         <tr>
             <td class="info-label">Nomor Anggota ISNU</td>
