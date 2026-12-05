@@ -354,4 +354,41 @@ class EventPresenceController extends Controller
         return redirect()->route('event.rsvp.show', $code)
             ->with('success', 'Konfirmasi kehadiran Anda ('.$rsvp->status_label.') telah berhasil disimpan! Terima kasih.');
     }
+
+    /**
+     * Halaman publik ringkasan kegiatan yang sudah terlaksana (untuk dibagikan ke publik).
+     */
+    public function showPublicReport(string $code, EventCertificateService $certificateService)
+    {
+        $event = Event::with(['section.pac', 'workgroup.pac', 'program.section.pac', 'program.workgroup.pac'])
+            ->withCount(['presences', 'attendingRsvps'])
+            ->where('unique_code', $code)
+            ->firstOrFail();
+
+        if ($event->status !== 'completed') {
+            abort(404, 'Halaman publik kegiatan hanya tersedia untuk kegiatan yang sudah terlaksana.');
+        }
+
+        $organizerPac = $certificateService->resolveOrganizerPac($event);
+        $organizerName = $organizerPac
+            ? $organizerPac->display_name.' Kota Surabaya'
+            : 'PC ISNU Kota Surabaya';
+
+        $photos = is_array($event->documentation_photos)
+            ? array_values(array_filter($event->documentation_photos))
+            : [];
+
+        $mediaLinks = is_array($event->media_links)
+            ? array_values(array_filter($event->media_links, fn ($item) => is_array($item) && ! empty($item['url'])))
+            : [];
+
+        return view('events.public_report', [
+            'event' => $event,
+            'organizerName' => $organizerName,
+            'participantCount' => (int) $event->presences_count,
+            'photos' => $photos,
+            'mediaLinks' => $mediaLinks,
+            'formattedEventDate' => $certificateService->formatIndonesianDate($event->event_date),
+        ]);
+    }
 }

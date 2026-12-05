@@ -7,7 +7,10 @@
 @php
     $canManageEvent = auth()->user()->canManageEvent($event);
     $canPreviewCertificate = auth()->user()->canPreviewEventCertificate($event) && $event->certificate_enabled;
+    $isCompletedEvent = $event->status === 'completed';
+    $publicReportUrl = route('event.public.show', $event->unique_code);
     $mediaLinks = is_array($event->media_links) ? $event->media_links : [];
+    $photoCount = is_array($event->documentation_photos) ? count(array_filter($event->documentation_photos)) : 0;
 @endphp
 <div class="mb-4">
     <a href="{{ route('admin.events.index') }}"
@@ -78,17 +81,30 @@
                         </div>
                         <h4 class="fw-bold text-dark m-0 text-break">{{ $event->title }}</h4>
                     </div>
-                    @if($canManageEvent)
-                    <button type="button"
-                            class="btn btn-sm btn-outline-warning rounded-pill px-2 px-md-3 d-inline-flex align-items-center justify-content-center flex-shrink-0 text-nowrap btn-mobile-icon"
-                            data-bs-toggle="modal"
-                            data-bs-target="#modalEditEvent"
-                            title="Edit Kegiatan"
-                            aria-label="Edit Kegiatan">
-                        <i class="bi bi-pencil-square"></i>
-                        <span class="d-none d-md-inline ms-1">Edit Kegiatan</span>
-                    </button>
-                    @endif
+                    <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                        @if($isCompletedEvent)
+                        <a href="{{ $publicReportUrl }}"
+                           target="_blank"
+                           rel="noopener noreferrer"
+                           class="btn btn-sm btn-outline-success rounded-pill px-2 px-md-3 d-inline-flex align-items-center justify-content-center flex-shrink-0 text-nowrap btn-mobile-icon"
+                           title="Buka Halaman Publik Kegiatan"
+                           aria-label="Share Kegiatan Publik">
+                            <i class="bi bi-share-fill"></i>
+                            <span class="d-none d-md-inline ms-1">Share Publik</span>
+                        </a>
+                        @endif
+                        @if($canManageEvent)
+                        <button type="button"
+                                class="btn btn-sm btn-outline-warning rounded-pill px-2 px-md-3 d-inline-flex align-items-center justify-content-center flex-shrink-0 text-nowrap btn-mobile-icon"
+                                data-bs-toggle="modal"
+                                data-bs-target="#modalEditEvent"
+                                title="Edit Kegiatan"
+                                aria-label="Edit Kegiatan">
+                            <i class="bi bi-pencil-square"></i>
+                            <span class="d-none d-md-inline ms-1">Edit Kegiatan</span>
+                        </button>
+                        @endif
+                    </div>
                 </div>
 
                 <p class="text-secondary mb-3">{{ $event->description ?: 'Tidak ada deskripsi singkat.' }}</p>
@@ -303,9 +319,82 @@
         </div>
     </div>
 
-    <!-- RSVP & Presence Link Cards -->
+    <!-- RSVP, Public Share & Presence Link Cards -->
     <div class="col-lg-4">
         <div class="d-flex flex-column gap-4 h-100">
+            @if($isCompletedEvent)
+            @php
+                $waPublicText = "Laporan Kegiatan Terlaksana\n\n*{$event->title}*\nTanggal: "
+                    . $event->event_date->translatedFormat('d F Y')
+                    . " ({$event->start_time} - {$event->end_time} WIB)\n"
+                    . "Jumlah Peserta: {$event->presences_count} Orang\n\n"
+                    . "Lihat detail kegiatan, LPJ, dokumentasi & pemberitaan:\n{$publicReportUrl}";
+                $waPublicUrl = 'https://wa.me/?text=' . rawurlencode($waPublicText);
+            @endphp
+            <!-- Link Share Publik Kegiatan Terlaksana Card -->
+            <div class="card border-0 shadow-sm rounded-4 text-white overflow-hidden" style="background: linear-gradient(135deg, #065f46 0%, #059669 55%, #047857 100%);">
+                <div class="card-body p-4 d-flex flex-column justify-content-between" x-data="{
+                    publicLink: @js($publicReportUrl),
+                    copiedPublic: false,
+                    copyPublicLink() {
+                        navigator.clipboard.writeText(this.publicLink);
+                        this.copiedPublic = true;
+                        setTimeout(() => this.copiedPublic = false, 2500);
+                    }
+                }">
+                    <div>
+                        <span class="badge bg-white text-success px-3 py-1 rounded-pill fw-bold mb-2">
+                            <i class="bi bi-globe2 me-1"></i> SHARE KEGIATAN TERLAKSANA
+                        </span>
+
+                        <h5 class="fw-bold text-white mb-1">Laporan Publik Kegiatan</h5>
+                        <p class="text-white-50 small mb-3">Bagikan tautan publik ini agar masyarakat dapat melihat detail kegiatan, jumlah peserta, LPJ, foto dokumentasi, dan pemberitaan online.</p>
+
+                        <div class="row g-2 mb-3 text-center">
+                            <div class="col-4">
+                                <div class="bg-white text-dark rounded-3 p-2 shadow-sm">
+                                    <div class="fs-6 fw-bold text-success lh-1">{{ $event->presences_count }}</div>
+                                    <small class="text-muted" style="font-size: 0.68rem;">Peserta</small>
+                                </div>
+                            </div>
+                            <div class="col-4">
+                                <div class="bg-white text-dark rounded-3 p-2 shadow-sm">
+                                    <div class="fs-6 fw-bold text-primary lh-1">{{ $photoCount }}</div>
+                                    <small class="text-muted" style="font-size: 0.68rem;">Foto</small>
+                                </div>
+                            </div>
+                            <div class="col-4">
+                                <div class="bg-white text-dark rounded-3 p-2 shadow-sm">
+                                    <div class="fs-6 fw-bold text-warning-emphasis lh-1">{{ count($mediaLinks) }}</div>
+                                    <small class="text-muted" style="font-size: 0.68rem;">Media</small>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="bg-black bg-opacity-25 p-3 rounded-3 mb-3 text-break">
+                            <small class="text-white-50 d-block mb-1">URL Publik Kegiatan:</small>
+                            <code class="text-warning small" x-text="publicLink"></code>
+                        </div>
+                    </div>
+
+                    <div class="d-flex flex-column gap-2">
+                        <button type="button" @click="copyPublicLink()" class="btn btn-warning w-100 fw-bold rounded-pill py-2 shadow-sm text-dark">
+                            <i class="bi" :class="copiedPublic ? 'bi-check2-all' : 'bi-clipboard-fill'"></i>
+                            <span x-text="copiedPublic ? 'Link Publik Disalin!' : 'Salin Link Share Publik'"></span>
+                        </button>
+                        <div class="d-flex gap-2">
+                            <a href="{{ $waPublicUrl }}" target="_blank" rel="noopener noreferrer" class="btn btn-light text-success w-50 rounded-pill py-2 fw-semibold small">
+                                <i class="bi bi-whatsapp me-1"></i> WhatsApp
+                            </a>
+                            <a :href="publicLink" target="_blank" rel="noopener noreferrer" class="btn btn-outline-light w-50 rounded-pill py-2 fw-semibold small">
+                                <i class="bi bi-box-arrow-up-right me-1"></i> Buka
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            @endif
+
             <!-- Link Konfirmasi Kehadiran (RSVP / Estimasi Peserta) Card -->
             <div class="card border-0 shadow-sm rounded-4 text-white overflow-hidden" style="background: linear-gradient(135deg, #0b5ed7 0%, #0d6efd 55%, #0a4fa3 100%);">
                 <div class="card-body p-4 d-flex flex-column justify-content-between" x-data="{

@@ -432,6 +432,87 @@ class EventMediaAndRsvpTest extends TestCase
             ->assertStatus(403);
     }
 
+    public function test_completed_event_can_be_shared_publicly_with_full_recap_details(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $section = Section::create(['level' => 'PC ISNU', 'name' => 'Seksi Pendidikan, Riset, dan Humaniora']);
+
+        $event = Event::create([
+            'title' => 'Seminar Nasional Deteksi Dini Bullying',
+            'description' => 'Seminar penguatan deteksi dini bullying berbasis analisa sosiometri di sekolah.',
+            'unique_code' => 'evt-share-public-01',
+            'section_id' => $section->id,
+            'location' => 'Zoom Meeting',
+            'method' => 'daring',
+            'event_date' => '2026-12-05',
+            'start_time' => '09:00',
+            'end_time' => '12:00',
+            'presence_start_at' => now()->subHours(4),
+            'presence_end_at' => now()->subHour(),
+            'lpj_file' => 'event_lpj/lpj-seminar-bullying.pdf',
+            'documentation_photos' => [
+                'event_photos/foto-1.jpg',
+                'event_photos/foto-2.jpg',
+            ],
+            'media_links' => [
+                [
+                    'media_name' => 'NU Online Jatim',
+                    'title' => 'PC ISNU Surabaya Gelar Seminar Deteksi Bullying',
+                    'url' => 'https://jatim.nu.or.id/seminar-bullying-isnu',
+                ],
+            ],
+            'status' => 'planned',
+            'created_by' => $admin->id,
+        ]);
+
+        EventPresence::create([
+            'event_id' => $event->id,
+            'name' => 'Peserta Hadir 1',
+            'attended_at' => now()->subHours(2),
+        ]);
+        EventPresence::create([
+            'event_id' => $event->id,
+            'name' => 'Peserta Hadir 2',
+            'attended_at' => now()->subHours(2),
+        ]);
+
+        // Saat status masih planned: halaman publik belum dibuka (404) & kartu share publik tidak tampil
+        $this->get(route('event.public.show', $event->unique_code))
+            ->assertStatus(404);
+
+        $this->actingAs($admin)
+            ->get(route('admin.events.show', $event->id))
+            ->assertStatus(200)
+            ->assertDontSee('SHARE KEGIATAN TERLAKSANA');
+
+        // Setelah status menjadi completed: kartu & tombol share publik tampil di detail kegiatan
+        $event->update(['status' => 'completed']);
+
+        $this->actingAs($admin)
+            ->get(route('admin.events.show', $event->id))
+            ->assertStatus(200)
+            ->assertSee('SHARE KEGIATAN TERLAKSANA')
+            ->assertSee('Salin Link Share Publik')
+            ->assertSee(route('event.public.show', $event->unique_code));
+
+        // Halaman publik dapat diakses tanpa login dan menampilkan seluruh informasi yang diminta
+        auth()->logout();
+        $this->get(route('event.public.show', $event->unique_code))
+            ->assertStatus(200)
+            ->assertSee('KEGIATAN TERLAKSANA')
+            ->assertSee('Seminar Nasional Deteksi Dini Bullying')
+            ->assertSee('5 Desember 2026')
+            ->assertSee('09:00 - 12:00 WIB')
+            ->assertSee('Seminar penguatan deteksi dini bullying berbasis analisa sosiometri di sekolah.')
+            ->assertSee('2 Orang')
+            ->assertSee('storage/event_lpj/lpj-seminar-bullying.pdf')
+            ->assertSee('storage/event_photos/foto-1.jpg')
+            ->assertSee('storage/event_photos/foto-2.jpg')
+            ->assertSee('NU Online Jatim')
+            ->assertSee('PC ISNU Surabaya Gelar Seminar Deteksi Bullying')
+            ->assertSee('https://jatim.nu.or.id/seminar-bullying-isnu');
+    }
+
     protected function createMemberUser(string $fullName, string $phone): User
     {
         $user = User::factory()->create([

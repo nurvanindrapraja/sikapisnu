@@ -7,7 +7,8 @@
     
     <!-- Open Graph / Social Share Meta Tags -->
     <meta property="og:title" content="@yield('title', 'SIKAP ISNU Kota Surabaya') - SIKAP ISNU Kota Surabaya">
-    <meta property="og:description" content="Sistem Informasi Keanggotaan & Potensi PC ISNU Kota Surabaya">
+    <meta property="og:description" content="@yield('og_description', 'Sistem Informasi Keanggotaan & Potensi PC ISNU Kota Surabaya')">
+    <meta property="og:image" content="@yield('og_image', asset('images/logo_isnu.png'))">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="SIKAP ISNU Kota Surabaya">
     

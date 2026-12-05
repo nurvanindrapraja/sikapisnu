@@ -55,13 +55,14 @@ Route::get('/verify/{qr_token}', [VerificationController::class, 'verify'])->nam
 Route::get('/card/{qr_token}', [VerificationController::class, 'verify']);
 Route::get('/qr-code/{qr_token}.png', [VerificationController::class, 'qrImage'])->name('verify.qr');
 
-// Public Event Presensi, Konfirmasi Kehadiran (RSVP) & Sertifikat Routes
+// Public Event Presensi, Konfirmasi Kehadiran (RSVP), Sertifikat & Laporan Publik Kegiatan Routes
 Route::get('/presensi/{code}', [EventPresenceController::class, 'showPresenceForm'])->name('event.presence.show');
 Route::post('/presensi/{code}', [EventPresenceController::class, 'submitPresence'])->name('event.presence.submit');
 Route::get('/konfirmasi/{code}', [EventPresenceController::class, 'showRsvpForm'])->name('event.rsvp.show');
 Route::post('/konfirmasi/{code}', [EventPresenceController::class, 'submitRsvp'])->name('event.rsvp.submit');
 Route::get('/sertifikat/{token}', [EventPresenceController::class, 'downloadCertificate'])->name('event.certificate.download');
 Route::get('/sertifikat/verifikasi/{token}', [EventPresenceController::class, 'verifyCertificate'])->name('event.certificate.verify');
+Route::get('/kegiatan/{code}', [EventPresenceController::class, 'showPublicReport'])->name('event.public.show');
 
 // 2. Auth Routes
 Route::get('/login', [AuthController::class, 'showLoginForm'])->name('login');
