@@ -1,6 +1,8 @@
 @php
     $currentSort = $rsvpSort ?? 'confirmed_at';
     $currentDir = $rsvpDir ?? 'desc';
+    $syncedMap = $syncedRsvpIds ?? [];
+    $allowSync = $canManageEvent ?? auth()->user()->canManageEvent($event);
     $sortColumns = [
         'name' => 'Nama Peserta',
         'attendance_status' => 'Status Konfirmasi',
@@ -43,10 +45,12 @@
                         </a>
                     </th>
                 @endforeach
+                <th>Status Presensi</th>
             </tr>
         </thead>
         <tbody>
             @forelse($rsvps as $index => $r)
+                @php $isSynced = ! empty($syncedMap[$r->id]); @endphp
                 <tr>
                     <td>{{ $rsvps->firstItem() + $index }}</td>
                     <td>
@@ -69,10 +73,26 @@
                         <strong class="d-block text-dark">{{ $r->confirmed_at->translatedFormat('d M Y') }}</strong>
                         <small class="text-muted"><i class="bi bi-clock me-1"></i> {{ $r->confirmed_at->format('H:i') }} WIB</small>
                     </td>
+                    <td>
+                        @if($isSynced)
+                            <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-3 py-1">
+                                <i class="bi bi-check-circle-fill me-1"></i> Sudah Presensi
+                            </span>
+                        @elseif($allowSync)
+                            <form action="{{ route('admin.events.rsvps.sync_single_presence', [$event->id, $r->id]) }}" method="POST" class="m-0">
+                                @csrf
+                                <button type="submit" class="btn btn-sm btn-outline-success rounded-pill px-3 py-1 fw-semibold text-nowrap" title="Masukkan peserta ini ke Daftar Presensi agar dapat mengunduh sertifikat">
+                                    <i class="bi bi-person-plus-fill me-1"></i> Masuk Presensi
+                                </button>
+                            </form>
+                        @else
+                            <span class="badge bg-light text-secondary border rounded-pill px-3 py-1">Belum Presensi</span>
+                        @endif
+                    </td>
                 </tr>
             @empty
                 <tr>
-                    <td colspan="7" class="text-center py-4 text-muted">
+                    <td colspan="8" class="text-center py-4 text-muted">
                         <i class="bi bi-calendar2-x fs-2 d-block mb-2 text-secondary"></i>
                         @if(($rsvpSearch ?? '') !== '')
                             Tidak ditemukan peserta konfirmasi kehadiran dengan nama atau no. HP "<strong>{{ $rsvpSearch }}</strong>".
@@ -89,6 +109,7 @@
 <!-- Mobile Card View (< 768px) -->
 <div class="d-md-none p-3 d-flex flex-column gap-3">
     @forelse($rsvps as $r)
+        @php $isSynced = ! empty($syncedMap[$r->id]); @endphp
         <div class="card border rounded-4 shadow-sm bg-white">
             <div class="card-body p-3">
                 <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
@@ -104,7 +125,7 @@
                         {{ $r->status_label }}
                     </span>
                 </div>
-                <div class="bg-light rounded-3 p-3 small">
+                <div class="bg-light rounded-3 p-3 small mb-2">
                     <div class="d-flex justify-content-between gap-2 mb-1">
                         <span class="text-muted">Institusi / PAC:</span>
                         <span class="fw-semibold text-dark text-end">{{ $r->institution_or_pac ?: '-' }}</span>
@@ -124,6 +145,18 @@
                         <span class="fw-semibold text-dark text-end">{{ $r->confirmed_at->translatedFormat('d M Y, H:i') }} WIB</span>
                     </div>
                 </div>
+                @if($isSynced)
+                    <div class="text-center small text-success fw-semibold bg-success-subtle rounded-pill py-1 px-3 border border-success-subtle">
+                        <i class="bi bi-check-circle-fill me-1"></i> Sudah Tercatat di Presensi
+                    </div>
+                @elseif($allowSync)
+                    <form action="{{ route('admin.events.rsvps.sync_single_presence', [$event->id, $r->id]) }}" method="POST" class="m-0">
+                        @csrf
+                        <button type="submit" class="btn btn-sm btn-outline-success rounded-pill w-100 fw-semibold">
+                            <i class="bi bi-person-plus-fill me-1"></i> Masukkan ke Presensi
+                        </button>
+                    </form>
+                @endif
             </div>
         </div>
     @empty

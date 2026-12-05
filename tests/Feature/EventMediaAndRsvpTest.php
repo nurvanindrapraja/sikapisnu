@@ -566,6 +566,140 @@ class EventMediaAndRsvpTest extends TestCase
             ->assertSee('https://jatim.nu.or.id/seminar-bullying-isnu');
     }
 
+    public function test_confirmed_rsvps_missing_from_presences_can_be_synced_and_download_certificate(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $sectionA = Section::create(['level' => 'PC ISNU', 'name' => 'Seksi Pendidikan']);
+        $sectionB = Section::create(['level' => 'PC ISNU', 'name' => 'Seksi Hukum']);
+        $unauthorizedOfficer = $this->createOfficerUser('Wakil Ketua', $sectionB->id);
+
+        $event = Event::create([
+            'title' => 'Seminar Nasional Sosiometri',
+            'unique_code' => 'evt-sync-rsvp-cert-01',
+            'section_id' => $sectionA->id,
+            'location' => 'Zoom Meeting',
+            'method' => 'daring',
+            'event_date' => now()->subDay()->format('Y-m-d'),
+            'start_time' => '09:00',
+            'end_time' => '12:00',
+            'presence_start_at' => now()->subDay(),
+            'presence_end_at' => now()->subHours(20),
+            'certificate_enabled' => true,
+            'status' => 'completed',
+            'created_by' => $admin->id,
+        ]);
+
+        // Peserta #1 sudah mengisi presensi dengan format 0812..., di RSVP tertulis +62812... -> TIDAK boleh diduplikasi
+        EventPresence::create([
+            'event_id' => $event->id,
+            'name' => 'Peserta Sudah Hadir',
+            'phone' => '081234567890',
+            'institution_or_pac' => 'PC ISNU Surabaya',
+            'attended_at' => now()->subDay(),
+        ]);
+
+        EventRsvp::create([
+            'event_id' => $event->id,
+            'name' => 'Peserta Sudah Hadir',
+            'phone' => '+62 812-3456-7890',
+            'institution_or_pac' => 'PC ISNU Surabaya',
+            'attendance_status' => EventRsvp::STATUS_HADIR,
+            'confirmed_at' => now()->subDay()->subHour(),
+        ]);
+
+        // Peserta #2 hanya mengisi konfirmasi (Akan Hadir), belum ada di presensi -> HARUS masuk & dapat sertifikat
+        EventRsvp::create([
+            'event_id' => $event->id,
+            'name' => 'Peserta Konfirmasi Saja',
+            'phone' => '085611112222',
+            'institution_or_pac' => 'SMA Negeri 1 Surabaya',
+            'attendance_status' => EventRsvp::STATUS_HADIR,
+            'confirmed_at' => now()->subDay()->subMinutes(30),
+        ]);
+
+        // Peserta #3 konfirmasi Tidak Hadir -> TIDAK otomatis masuk bulk sync
+        EventRsvp::create([
+            'event_id' => $event->id,
+            'name' => 'Peserta Tidak Hadir',
+            'phone' => '085633334444',
+            'institution_or_pac' => 'Instansi X',
+            'attendance_status' => EventRsvp::STATUS_TIDAK_HADIR,
+            'confirmed_at' => now()->subDay()->subMinutes(20),
+        ]);
+
+        // Peserta #4 konfirmasi Ragu -> dapat dimasukkan manual per baris
+        $rsvpRagu = EventRsvp::create([
+            'event_id' => $event->id,
+            'name' => 'Peserta Ragu Tapi Hadir',
+            'phone' => '085655556666',
+            'institution_or_pac' => 'Instansi Y',
+            'attendance_status' => EventRsvp::STATUS_RAGU,
+            'confirmed_at' => now()->subDay()->subMinutes(10),
+        ]);
+
+        // Pengurus seksi lain ditolak (403)
+        $this->actingAs($unauthorizedOfficer)
+            ->post(route('admin.events.rsvps.sync_presences', $event->id))
+            ->assertStatus(403);
+
+        $this->actingAs($unauthorizedOfficer)
+            ->post(route('admin.events.rsvps.sync_single_presence', [$event->id, $rsvpRagu->id]))
+            ->assertStatus(403);
+
+        // Halaman detail menampilkan jumlah peserta belum presensi (1 orang)
+        $this->actingAs($admin)
+            ->get(route('admin.events.show', $event->id))
+            ->assertStatus(200)
+            ->assertSee('Masukkan ke Presensi (1)')
+            ->assertSee('Sudah Presensi');
+
+        // Jalankan bulk sync -> hanya Peserta #2 yang ditambahkan (total presensi jadi 2)
+        $this->actingAs($admin)
+            ->post(route('admin.events.rsvps.sync_presences', $event->id))
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $this->assertEquals(2, EventPresence::where('event_id', $event->id)->count());
+
+        $syncedPresence = EventPresence::where('event_id', $event->id)
+            ->where('name', 'Peserta Konfirmasi Saja')
+            ->firstOrFail();
+
+        $this->assertNotEmpty($syncedPresence->certificate_number);
+        $this->assertNotEmpty($syncedPresence->certificate_token);
+        $this->assertNull(EventPresence::where('event_id', $event->id)->where('name', 'Peserta Tidak Hadir')->first());
+
+        // Peserta yang disinkronkan langsung bisa mengunduh sertifikat PDF publik & ditemukan via lookup No. HP
+        auth()->logout();
+        $pdfResp = $this->get(route('event.certificate.download', $syncedPresence->certificate_token));
+        $pdfResp->assertStatus(200);
+        $this->assertStringContainsString('application/pdf', (string) $pdfResp->headers->get('content-type'));
+        $this->assertStringStartsWith('%PDF-', $pdfResp->getContent());
+
+        $this->get(route('event.presence.show', ['code' => $event->unique_code, 'lookup' => '085611112222']))
+            ->assertStatus(200)
+            ->assertSee('Peserta Konfirmasi Saja')
+            ->assertSee('Unduh Sertifikat (PDF)');
+
+        // Bulk sync ulang bersifat idempoten (tidak membuat duplikat)
+        $this->actingAs($admin)
+            ->post(route('admin.events.rsvps.sync_presences', $event->id))
+            ->assertRedirect();
+        $this->assertEquals(2, EventPresence::where('event_id', $event->id)->count());
+
+        // Sinkronisasi per baris untuk peserta Ragu berhasil & langsung menerbitkan sertifikat
+        $this->actingAs($admin)
+            ->post(route('admin.events.rsvps.sync_single_presence', [$event->id, $rsvpRagu->id]))
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $raguPresence = EventPresence::where('event_id', $event->id)
+            ->where('name', 'Peserta Ragu Tapi Hadir')
+            ->firstOrFail();
+        $this->assertNotEmpty($raguPresence->certificate_number);
+        $this->assertEquals(3, EventPresence::where('event_id', $event->id)->count());
+    }
+
     protected function createMemberUser(string $fullName, string $phone): User
     {
         $user = User::factory()->create([

@@ -588,6 +588,17 @@
             </div>
         </div>
         <div class="d-flex flex-wrap align-items-center gap-2 flex-shrink-0">
+            @if($canManageEvent && ($unsyncedAttendingRsvpCount ?? 0) > 0)
+                <form action="{{ route('admin.events.rsvps.sync_presences', $event->id) }}"
+                      method="POST"
+                      class="m-0"
+                      onsubmit="return confirm('Masukkan {{ $unsyncedAttendingRsvpCount }} peserta konfirmasi (Akan Hadir) yang belum tercatat ke Daftar Presensi agar dapat mengunduh sertifikat?');">
+                    @csrf
+                    <button type="submit" class="btn btn-sm btn-isnu-primary rounded-pill px-3 fw-semibold shadow-sm">
+                        <i class="bi bi-person-plus-fill me-1"></i> Masukkan ke Presensi ({{ $unsyncedAttendingRsvpCount }})
+                    </button>
+                </form>
+            @endif
             <a id="rsvpExportPdfBtn"
                data-base-url="{{ route('admin.events.rsvps.export_pdf', $event->id) }}"
                href="{{ route('admin.events.rsvps.export_pdf', array_filter(['id' => $event->id, 'rsvp_search' => ($rsvpSearch ?? '') !== '' ? $rsvpSearch : null, 'rsvp_sort' => $rsvpSort ?? null, 'rsvp_dir' => $rsvpDir ?? null])) }}"
@@ -630,6 +641,17 @@
             <small class="text-muted">Data anggota/pengurus yang telah melakukan presensi kehadiran beserta sertifikat PDF peserta</small>
         </div>
         <div class="d-flex flex-wrap align-items-center gap-2 flex-shrink-0">
+            @if($canManageEvent && ($unsyncedAttendingRsvpCount ?? 0) > 0)
+                <form action="{{ route('admin.events.rsvps.sync_presences', $event->id) }}"
+                      method="POST"
+                      class="m-0"
+                      onsubmit="return confirm('Masukkan {{ $unsyncedAttendingRsvpCount }} peserta konfirmasi (Akan Hadir) yang belum tercatat ke Daftar Presensi agar dapat mengunduh sertifikat?');">
+                    @csrf
+                    <button type="submit" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-semibold shadow-sm">
+                        <i class="bi bi-person-plus-fill me-1"></i> Impor dari Konfirmasi ({{ $unsyncedAttendingRsvpCount }})
+                    </button>
+                </form>
+            @endif
             @if($canPreviewCertificate)
                 <button type="button"
                         class="btn btn-sm btn-outline-success rounded-pill px-3 fw-semibold"

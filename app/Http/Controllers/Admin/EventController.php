@@ -539,6 +539,133 @@ class EventController extends Controller
         return $query->orderBy($sort, $dir)->orderBy('id', $dir);
     }
 
+    protected function normalizePhoneForMatch(?string $phone): string
+    {
+        $digits = preg_replace('/\D+/', '', (string) $phone) ?? '';
+        if ($digits === '') {
+            return '';
+        }
+
+        if (str_starts_with($digits, '62')) {
+            return '0'.substr($digits, 2);
+        }
+
+        return $digits;
+    }
+
+    /**
+     * Membangun peta pencocokan cepat peserta yang sudah ada pada tabel event_presences.
+     *
+     * @return array{member_ids: array<int, true>, user_ids: array<int, true>, phones: array<string, true>, niks: array<string, true>, names: array<string, true>}
+     */
+    protected function buildPresenceLookupSets(Event $event): array
+    {
+        $lookup = [
+            'member_ids' => [],
+            'user_ids' => [],
+            'phones' => [],
+            'niks' => [],
+            'names' => [],
+        ];
+
+        $existing = $event->presences()
+            ->select(['member_id', 'user_id', 'phone', 'nik_or_member_number', 'name'])
+            ->get();
+
+        foreach ($existing as $presence) {
+            $this->addPresenceToLookupSets($presence, $lookup);
+        }
+
+        return $lookup;
+    }
+
+    /**
+     * @param  array{member_ids: array<int, true>, user_ids: array<int, true>, phones: array<string, true>, niks: array<string, true>, names: array<string, true>}  $lookup
+     */
+    protected function addPresenceToLookupSets(EventPresence $presence, array &$lookup): void
+    {
+        if ($presence->member_id) {
+            $lookup['member_ids'][(int) $presence->member_id] = true;
+        }
+        if ($presence->user_id) {
+            $lookup['user_ids'][(int) $presence->user_id] = true;
+        }
+
+        $phoneKey = $this->normalizePhoneForMatch($presence->phone);
+        if ($phoneKey !== '') {
+            $lookup['phones'][$phoneKey] = true;
+        }
+
+        $nikKey = strtolower(trim((string) $presence->nik_or_member_number));
+        if ($nikKey !== '') {
+            $lookup['niks'][$nikKey] = true;
+        }
+
+        $nameKey = strtolower(trim((string) $presence->name));
+        if ($nameKey !== '') {
+            $lookup['names'][$nameKey] = true;
+        }
+    }
+
+    /**
+     * @param  array{member_ids: array<int, true>, user_ids: array<int, true>, phones: array<string, true>, niks: array<string, true>, names: array<string, true>}  $lookup
+     */
+    protected function isRsvpAlreadyInPresences(EventRsvp $rsvp, array $lookup): bool
+    {
+        if ($rsvp->member_id && isset($lookup['member_ids'][(int) $rsvp->member_id])) {
+            return true;
+        }
+        if ($rsvp->user_id && isset($lookup['user_ids'][(int) $rsvp->user_id])) {
+            return true;
+        }
+
+        $phoneKey = $this->normalizePhoneForMatch($rsvp->phone);
+        if ($phoneKey !== '' && isset($lookup['phones'][$phoneKey])) {
+            return true;
+        }
+
+        $nikKey = strtolower(trim((string) $rsvp->nik_or_member_number));
+        if ($nikKey !== '' && isset($lookup['niks'][$nikKey])) {
+            return true;
+        }
+
+        if (! $rsvp->member_id && ! $rsvp->user_id && $phoneKey === '' && $nikKey === '') {
+            $nameKey = strtolower(trim((string) $rsvp->name));
+            if ($nameKey !== '' && isset($lookup['names'][$nameKey])) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    protected function createPresenceFromRsvp(Event $event, EventRsvp $rsvp, EventCertificateService $certificateService): EventPresence
+    {
+        $syncNote = 'Disinkronkan dari Konfirmasi Kehadiran';
+        $notes = trim((string) $rsvp->notes) !== ''
+            ? trim((string) $rsvp->notes).' ('.$syncNote.')'
+            : $syncNote;
+
+        $presence = EventPresence::create([
+            'event_id' => $event->id,
+            'member_id' => $rsvp->member_id,
+            'user_id' => $rsvp->user_id,
+            'name' => $rsvp->name,
+            'nik_or_member_number' => $rsvp->nik_or_member_number,
+            'phone' => $rsvp->phone,
+            'institution_or_pac' => $rsvp->institution_or_pac,
+            'notes' => $notes,
+            'attended_at' => $rsvp->confirmed_at ?? $event->presence_start_at ?? now(),
+            'ip_address' => $rsvp->ip_address,
+        ]);
+
+        if ($event->certificate_enabled) {
+            $presence = $certificateService->issueCertificate($presence);
+        }
+
+        return $presence;
+    }
+
     public function show(Request $request, $id)
     {
         $event = Event::with(['presences.member', 'presences.user', 'creator', 'section.pac', 'workgroup.pac', 'program.section.pac', 'program.workgroup.pac'])
@@ -558,12 +685,22 @@ class EventController extends Controller
         [$rsvpSort, $rsvpDir] = $this->resolveSort($request, 'rsvp_sort', 'rsvp_dir', $allowedRsvpSorts, 'confirmed_at', 'desc');
         [$presenceSort, $presenceDir] = $this->resolveSort($request, 'presence_sort', 'presence_dir', $allowedPresenceSorts, 'attended_at', 'desc');
 
+        $canManageEvent = $user->canManageEvent($event);
+
         if ($ajaxSection === 'rsvps') {
             $rsvps = $this->buildRsvpsQuery($event, $rsvpSearch, $rsvpSort, $rsvpDir)
                 ->paginate(20, ['*'], 'rsvp_page')
                 ->appends($request->except(['ajax_section', '_t']));
 
-            return view('admin.events.partials.rsvp_table', compact('event', 'rsvps', 'rsvpSearch', 'rsvpSort', 'rsvpDir'));
+            $presenceLookup = $this->buildPresenceLookupSets($event);
+            $syncedRsvpIds = [];
+            foreach ($rsvps as $r) {
+                if ($this->isRsvpAlreadyInPresences($r, $presenceLookup)) {
+                    $syncedRsvpIds[$r->id] = true;
+                }
+            }
+
+            return view('admin.events.partials.rsvp_table', compact('event', 'rsvps', 'rsvpSearch', 'rsvpSort', 'rsvpDir', 'syncedRsvpIds', 'canManageEvent'));
         }
 
         if ($ajaxSection === 'presences') {
@@ -581,6 +718,25 @@ class EventController extends Controller
         $rsvps = $this->buildRsvpsQuery($event, $rsvpSearch, $rsvpSort, $rsvpDir)
             ->paginate(20, ['*'], 'rsvp_page')
             ->appends($request->except(['ajax_section', '_t']));
+
+        $presenceLookup = $this->buildPresenceLookupSets($event);
+        $syncedRsvpIds = [];
+        foreach ($rsvps as $r) {
+            if ($this->isRsvpAlreadyInPresences($r, $presenceLookup)) {
+                $syncedRsvpIds[$r->id] = true;
+            }
+        }
+
+        $unsyncedAttendingRsvpCount = 0;
+        $attendingRsvps = $event->rsvps()
+            ->where('attendance_status', EventRsvp::STATUS_HADIR)
+            ->select(['id', 'member_id', 'user_id', 'phone', 'nik_or_member_number', 'name'])
+            ->get();
+        foreach ($attendingRsvps as $attendingRsvp) {
+            if (! $this->isRsvpAlreadyInPresences($attendingRsvp, $presenceLookup)) {
+                $unsyncedAttendingRsvpCount++;
+            }
+        }
 
         $rsvpCounts = [
             'hadir' => $event->rsvps()->where('attendance_status', EventRsvp::STATUS_HADIR)->count(),
@@ -600,6 +756,8 @@ class EventController extends Controller
             'rsvpSearch',
             'rsvpSort',
             'rsvpDir',
+            'syncedRsvpIds',
+            'unsyncedAttendingRsvpCount',
             'presenceSearch',
             'presenceSort',
             'presenceDir',
@@ -912,6 +1070,79 @@ class EventController extends Controller
         $pdf = $certificateService->generatePdf($presence);
 
         return $pdf->download($certificateService->buildDownloadFilename($presence));
+    }
+
+    public function syncRsvpsToPresences(Request $request, int $id, EventCertificateService $certificateService)
+    {
+        $event = Event::with(['section.pac', 'workgroup.pac', 'program.section.pac', 'program.workgroup.pac'])->findOrFail($id);
+
+        if (! auth()->user()->canManageEvent($event)) {
+            abort(403, 'Anda tidak memiliki hak akses untuk menyinkronkan peserta konfirmasi ke daftar presensi pada kegiatan ini.');
+        }
+
+        $lookup = $this->buildPresenceLookupSets($event);
+        $attendingRsvps = $event->rsvps()
+            ->where('attendance_status', EventRsvp::STATUS_HADIR)
+            ->orderBy('confirmed_at')
+            ->orderBy('id')
+            ->get();
+
+        $addedCount = 0;
+        foreach ($attendingRsvps as $rsvp) {
+            if ($this->isRsvpAlreadyInPresences($rsvp, $lookup)) {
+                continue;
+            }
+
+            $presence = $this->createPresenceFromRsvp($event, $rsvp, $certificateService);
+            $this->addPresenceToLookupSets($presence, $lookup);
+            $addedCount++;
+        }
+
+        if ($addedCount > 0) {
+            AuditLog::record(
+                auth()->id(),
+                'Sinkronkan Konfirmasi ke Presensi',
+                "Memasukkan {$addedCount} peserta konfirmasi kehadiran ke daftar presensi untuk kegiatan: {$event->title}"
+            );
+
+            $certNote = $event->certificate_enabled
+                ? ' Nomor sertifikat otomatis telah diterbitkan sehingga peserta dapat mengunduh sertifikat PDF.'
+                : '';
+
+            return back()->with('success', "{$addedCount} peserta konfirmasi kehadiran berhasil dimasukkan ke daftar presensi.{$certNote}");
+        }
+
+        return back()->with('success', 'Seluruh peserta konfirmasi (Akan Hadir) sudah tercatat pada daftar presensi.');
+    }
+
+    public function syncSingleRsvpToPresence(Request $request, int $id, int $rsvpId, EventCertificateService $certificateService)
+    {
+        $event = Event::with(['section.pac', 'workgroup.pac', 'program.section.pac', 'program.workgroup.pac'])->findOrFail($id);
+
+        if (! auth()->user()->canManageEvent($event)) {
+            abort(403, 'Anda tidak memiliki hak akses untuk memasukkan peserta ke daftar presensi pada kegiatan ini.');
+        }
+
+        $rsvp = $event->rsvps()->findOrFail($rsvpId);
+        $lookup = $this->buildPresenceLookupSets($event);
+
+        if ($this->isRsvpAlreadyInPresences($rsvp, $lookup)) {
+            return back()->with('success', "Peserta '{$rsvp->name}' sudah tercatat pada daftar presensi.");
+        }
+
+        $this->createPresenceFromRsvp($event, $rsvp, $certificateService);
+
+        AuditLog::record(
+            auth()->id(),
+            'Sinkronkan Konfirmasi ke Presensi',
+            "Memasukkan peserta konfirmasi '{$rsvp->name}' ke daftar presensi untuk kegiatan: {$event->title}"
+        );
+
+        $certNote = $event->certificate_enabled
+            ? ' dan nomor sertifikat otomatis telah diterbitkan.'
+            : '.';
+
+        return back()->with('success', "Peserta '{$rsvp->name}' berhasil dimasukkan ke daftar presensi{$certNote}");
     }
 
     public function exportRsvpsPdf(Request $request, int $id)
