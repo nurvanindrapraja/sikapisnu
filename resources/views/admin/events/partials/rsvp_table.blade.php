@@ -79,12 +79,15 @@
                                 <i class="bi bi-check-circle-fill me-1"></i> Sudah Presensi
                             </span>
                         @elseif($allowSync)
-                            <form action="{{ route('admin.events.rsvps.sync_single_presence', [$event->id, $r->id]) }}" method="POST" class="m-0">
-                                @csrf
-                                <button type="submit" class="btn btn-sm btn-outline-success rounded-pill px-3 py-1 fw-semibold text-nowrap" title="Masukkan peserta ini ke Daftar Presensi agar dapat mengunduh sertifikat">
-                                    <i class="bi bi-person-plus-fill me-1"></i> Masuk Presensi
-                                </button>
-                            </form>
+                            <button type="button"
+                                    class="btn btn-sm btn-outline-success rounded-pill px-3 py-1 fw-semibold text-nowrap btn-confirm-sync-presence"
+                                    data-sync-url="{{ route('admin.events.rsvps.sync_single_presence', [$event->id, $r->id]) }}"
+                                    data-sync-title="Konfirmasi Masukkan ke Presensi"
+                                    data-sync-target="peserta {{ $r->name }}"
+                                    data-sync-note="Peserta ini akan tercatat pada Daftar Presensi dan otomatis diterbitkan nomor sertifikatnya agar dapat mengunduh sertifikat PDF."
+                                    title="Masukkan peserta ini ke Daftar Presensi agar dapat mengunduh sertifikat">
+                                <i class="bi bi-person-plus-fill me-1"></i> Masuk Presensi
+                            </button>
                         @else
                             <span class="badge bg-light text-secondary border rounded-pill px-3 py-1">Belum Presensi</span>
                         @endif
@@ -150,12 +153,14 @@
                         <i class="bi bi-check-circle-fill me-1"></i> Sudah Tercatat di Presensi
                     </div>
                 @elseif($allowSync)
-                    <form action="{{ route('admin.events.rsvps.sync_single_presence', [$event->id, $r->id]) }}" method="POST" class="m-0">
-                        @csrf
-                        <button type="submit" class="btn btn-sm btn-outline-success rounded-pill w-100 fw-semibold">
-                            <i class="bi bi-person-plus-fill me-1"></i> Masukkan ke Presensi
-                        </button>
-                    </form>
+                    <button type="button"
+                            class="btn btn-sm btn-outline-success rounded-pill w-100 fw-semibold btn-confirm-sync-presence"
+                            data-sync-url="{{ route('admin.events.rsvps.sync_single_presence', [$event->id, $r->id]) }}"
+                            data-sync-title="Konfirmasi Masukkan ke Presensi"
+                            data-sync-target="peserta {{ $r->name }}"
+                            data-sync-note="Peserta ini akan tercatat pada Daftar Presensi dan otomatis diterbitkan nomor sertifikatnya agar dapat mengunduh sertifikat PDF.">
+                        <i class="bi bi-person-plus-fill me-1"></i> Masukkan ke Presensi
+                    </button>
                 @endif
             </div>
         </div>

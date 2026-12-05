@@ -589,15 +589,14 @@
         </div>
         <div class="d-flex flex-wrap align-items-center gap-2 flex-shrink-0">
             @if($canManageEvent && ($unsyncedAttendingRsvpCount ?? 0) > 0)
-                <form action="{{ route('admin.events.rsvps.sync_presences', $event->id) }}"
-                      method="POST"
-                      class="m-0"
-                      onsubmit="return confirm('Masukkan {{ $unsyncedAttendingRsvpCount }} peserta konfirmasi (Akan Hadir) yang belum tercatat ke Daftar Presensi agar dapat mengunduh sertifikat?');">
-                    @csrf
-                    <button type="submit" class="btn btn-sm btn-isnu-primary rounded-pill px-3 fw-semibold shadow-sm">
-                        <i class="bi bi-person-plus-fill me-1"></i> Masukkan ke Presensi ({{ $unsyncedAttendingRsvpCount }})
-                    </button>
-                </form>
+                <button type="button"
+                        class="btn btn-sm btn-isnu-primary rounded-pill px-3 fw-semibold shadow-sm btn-confirm-sync-presence"
+                        data-sync-url="{{ route('admin.events.rsvps.sync_presences', $event->id) }}"
+                        data-sync-title="Konfirmasi Masukkan ke Presensi"
+                        data-sync-target="{{ $unsyncedAttendingRsvpCount }} peserta konfirmasi (Akan Hadir)"
+                        data-sync-note="Peserta yang sudah ada di Daftar Presensi tidak akan diduplikasi, dan nomor sertifikat otomatis akan diterbitkan agar peserta dapat mengunduh sertifikat PDF.">
+                    <i class="bi bi-person-plus-fill me-1"></i> Masukkan ke Presensi ({{ $unsyncedAttendingRsvpCount }})
+                </button>
             @endif
             <a id="rsvpExportPdfBtn"
                data-base-url="{{ route('admin.events.rsvps.export_pdf', $event->id) }}"
@@ -642,15 +641,14 @@
         </div>
         <div class="d-flex flex-wrap align-items-center gap-2 flex-shrink-0">
             @if($canManageEvent && ($unsyncedAttendingRsvpCount ?? 0) > 0)
-                <form action="{{ route('admin.events.rsvps.sync_presences', $event->id) }}"
-                      method="POST"
-                      class="m-0"
-                      onsubmit="return confirm('Masukkan {{ $unsyncedAttendingRsvpCount }} peserta konfirmasi (Akan Hadir) yang belum tercatat ke Daftar Presensi agar dapat mengunduh sertifikat?');">
-                    @csrf
-                    <button type="submit" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-semibold shadow-sm">
-                        <i class="bi bi-person-plus-fill me-1"></i> Impor dari Konfirmasi ({{ $unsyncedAttendingRsvpCount }})
-                    </button>
-                </form>
+                <button type="button"
+                        class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-semibold shadow-sm btn-confirm-sync-presence"
+                        data-sync-url="{{ route('admin.events.rsvps.sync_presences', $event->id) }}"
+                        data-sync-title="Konfirmasi Impor dari Konfirmasi"
+                        data-sync-target="{{ $unsyncedAttendingRsvpCount }} peserta konfirmasi (Akan Hadir)"
+                        data-sync-note="Peserta yang sudah ada di Daftar Presensi tidak akan diduplikasi, dan nomor sertifikat otomatis akan diterbitkan agar peserta dapat mengunduh sertifikat PDF.">
+                    <i class="bi bi-person-plus-fill me-1"></i> Impor dari Konfirmasi ({{ $unsyncedAttendingRsvpCount }})
+                </button>
             @endif
             @if($canPreviewCertificate)
                 <button type="button"
@@ -1085,9 +1083,92 @@
 @endpush
 @endif
 
+@if($canManageEvent)
+<!-- Modal Konfirmasi Masukkan / Impor Peserta Konfirmasi ke Presensi -->
+<div class="modal fade" id="modalConfirmSyncPresence" tabindex="-1" aria-labelledby="modalConfirmSyncPresenceLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+            <div class="modal-header bg-isnu text-white border-0 py-3 px-4">
+                <h6 class="modal-title fw-bold d-flex align-items-center gap-2 m-0" id="modalConfirmSyncPresenceLabel">
+                    <i class="bi bi-person-plus-fill text-warning fs-5"></i>
+                    <span id="confirmSyncPresenceTitle">Konfirmasi Masukkan ke Presensi</span>
+                </h6>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Tutup"></button>
+            </div>
+            <form id="confirmSyncPresenceForm" method="POST" action="">
+                @csrf
+                <div class="modal-body p-4">
+                    <div class="d-flex align-items-start gap-3 mb-3">
+                        <div class="bg-success-subtle text-success rounded-circle d-flex align-items-center justify-content-center flex-shrink-0" style="width: 44px; height: 44px;">
+                            <i class="bi bi-question-circle-fill fs-4"></i>
+                        </div>
+                        <div>
+                            <p class="mb-2 text-dark">
+                                Apakah Anda yakin ingin memasukkan <strong id="confirmSyncPresenceTarget">peserta konfirmasi</strong> ke <strong>Daftar Presensi</strong>?
+                            </p>
+                            <div class="bg-light border rounded-3 p-3 small text-secondary" id="confirmSyncPresenceNote">
+                                Nomor sertifikat akan otomatis diterbitkan sehingga peserta dapat mengunduh sertifikat PDF.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer bg-light border-0 px-4 py-3">
+                    <button type="button" class="btn btn-sm btn-secondary rounded-pill px-3" data-bs-dismiss="modal">Batal</button>
+                    <button type="submit" id="confirmSyncPresenceSubmitBtn" class="btn btn-sm btn-isnu-primary rounded-pill px-4 fw-bold shadow-sm">
+                        <i class="bi bi-check-circle-fill me-1"></i> Ya, Masukkan ke Presensi
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+@endif
+
 @push('scripts')
 <script>
     document.addEventListener('DOMContentLoaded', function () {
+        // Popup Modal Konfirmasi Impor / Masukkan ke Presensi (pengganti native confirm)
+        const syncModalEl = document.getElementById('modalConfirmSyncPresence');
+        const syncForm = document.getElementById('confirmSyncPresenceForm');
+        const syncTitle = document.getElementById('confirmSyncPresenceTitle');
+        const syncTarget = document.getElementById('confirmSyncPresenceTarget');
+        const syncNote = document.getElementById('confirmSyncPresenceNote');
+        const syncSubmitBtn = document.getElementById('confirmSyncPresenceSubmitBtn');
+
+        if (syncModalEl && syncForm) {
+            const syncModal = bootstrap.Modal.getOrCreateInstance(syncModalEl);
+
+            document.addEventListener('click', function (e) {
+                const trigger = e.target.closest('.btn-confirm-sync-presence');
+                if (!trigger) {
+                    return;
+                }
+                e.preventDefault();
+                syncForm.action = trigger.getAttribute('data-sync-url') || '';
+                if (syncTitle) {
+                    syncTitle.textContent = trigger.getAttribute('data-sync-title') || 'Konfirmasi Masukkan ke Presensi';
+                }
+                if (syncTarget) {
+                    syncTarget.textContent = trigger.getAttribute('data-sync-target') || 'peserta konfirmasi';
+                }
+                if (syncNote) {
+                    syncNote.textContent = trigger.getAttribute('data-sync-note') || 'Nomor sertifikat akan otomatis diterbitkan sehingga peserta dapat mengunduh sertifikat PDF.';
+                }
+                if (syncSubmitBtn) {
+                    syncSubmitBtn.disabled = false;
+                    syncSubmitBtn.innerHTML = '<i class="bi bi-check-circle-fill me-1"></i> Ya, Masukkan ke Presensi';
+                }
+                syncModal.show();
+            });
+
+            syncForm.addEventListener('submit', function () {
+                if (syncSubmitBtn) {
+                    syncSubmitBtn.disabled = true;
+                    syncSubmitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span> Memproses...';
+                }
+            });
+        }
+
         // Live AJAX Search + Progress Bar untuk Tabel RSVP & Daftar Kehadiran
         const eventShowBaseUrl = @json(route('admin.events.show', $event->id));
 

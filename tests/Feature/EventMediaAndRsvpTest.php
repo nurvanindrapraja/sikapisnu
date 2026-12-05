@@ -646,12 +646,14 @@ class EventMediaAndRsvpTest extends TestCase
             ->post(route('admin.events.rsvps.sync_single_presence', [$event->id, $rsvpRagu->id]))
             ->assertStatus(403);
 
-        // Halaman detail menampilkan jumlah peserta belum presensi (1 orang)
+        // Halaman detail menampilkan jumlah peserta belum presensi (1 orang) dan modal konfirmasi (bukan native confirm)
         $this->actingAs($admin)
             ->get(route('admin.events.show', $event->id))
             ->assertStatus(200)
             ->assertSee('Masukkan ke Presensi (1)')
-            ->assertSee('Sudah Presensi');
+            ->assertSee('Sudah Presensi')
+            ->assertSee('modalConfirmSyncPresence')
+            ->assertDontSee('onsubmit="return confirm(', false);
 
         // Jalankan bulk sync -> hanya Peserta #2 yang ditambahkan (total presensi jadi 2)
         $this->actingAs($admin)
