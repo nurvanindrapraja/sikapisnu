@@ -193,8 +193,8 @@
         </tr>
         @if($search !== '')
             <tr>
-                <td class="meta-label">Filter Pencarian Nama</td>
-                <td colspan="3"><strong>"{{ $search }}"</strong> (menampilkan {{ $rsvpCounts['total'] }} data yang cocok)</td>
+                <td class="meta-label">Filter Pencarian</td>
+                <td colspan="3">Nama / No. HP mengandung <strong>"{{ $search }}"</strong> (menampilkan {{ $rsvpCounts['total'] }} data yang cocok)</td>
             </tr>
         @endif
     </table>

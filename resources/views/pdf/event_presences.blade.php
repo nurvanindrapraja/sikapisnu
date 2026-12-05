@@ -161,7 +161,7 @@
             <td class="meta-label">Total Kehadiran</td>
             <td><strong>{{ $presences->count() }} Orang</strong></td>
             <td class="meta-label">Filter Pencarian</td>
-            <td>{{ $search !== '' ? 'Nama mengandung "'.$search.'"' : 'Semua Peserta' }}</td>
+            <td>{{ $search !== '' ? 'Nama / No. HP mengandung "'.$search.'"' : 'Semua Peserta' }}</td>
         </tr>
     </table>
 

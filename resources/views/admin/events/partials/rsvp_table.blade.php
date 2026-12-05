@@ -1,15 +1,48 @@
+@php
+    $currentSort = $rsvpSort ?? 'confirmed_at';
+    $currentDir = $rsvpDir ?? 'desc';
+    $sortColumns = [
+        'name' => 'Nama Peserta',
+        'attendance_status' => 'Status Konfirmasi',
+        'phone' => 'No. WhatsApp / HP',
+        'institution_or_pac' => 'Institusi / PAC',
+        'notes' => 'Catatan',
+        'confirmed_at' => 'Waktu Konfirmasi',
+    ];
+@endphp
+
 <!-- Desktop Table View (>= 768px) -->
 <div class="d-none d-md-block table-responsive">
     <table class="table table-hover align-middle mb-0">
         <thead class="table-light">
             <tr>
                 <th style="width: 50px;">No</th>
-                <th>Nama Peserta</th>
-                <th>Status Konfirmasi</th>
-                <th>No. WhatsApp / HP</th>
-                <th>Institusi / PAC</th>
-                <th>Catatan</th>
-                <th>Waktu Konfirmasi</th>
+                @foreach($sortColumns as $colKey => $colLabel)
+                    @php
+                        $isActive = $currentSort === $colKey;
+                        $nextDir = ($isActive && $currentDir === 'asc') ? 'desc' : 'asc';
+                        $sortUrl = route('admin.events.show', array_filter([
+                            'id' => $event->id,
+                            'rsvp_search' => ($rsvpSearch ?? '') !== '' ? $rsvpSearch : null,
+                            'rsvp_sort' => $colKey,
+                            'rsvp_dir' => $nextDir,
+                        ]));
+                    @endphp
+                    <th>
+                        <a href="{{ $sortUrl }}"
+                           class="sortable-col text-decoration-none d-inline-flex align-items-center gap-1 {{ $isActive ? 'text-primary fw-bold' : 'text-dark' }}"
+                           data-sort="{{ $colKey }}"
+                           data-dir="{{ $nextDir }}"
+                           title="Urutkan berdasarkan {{ $colLabel }}">
+                            <span>{{ $colLabel }}</span>
+                            @if($isActive)
+                                <i class="bi {{ $currentDir === 'asc' ? 'bi-sort-up' : 'bi-sort-down' }} small"></i>
+                            @else
+                                <i class="bi bi-arrow-down-up text-muted opacity-50 small"></i>
+                            @endif
+                        </a>
+                    </th>
+                @endforeach
             </tr>
         </thead>
         <tbody>
@@ -42,7 +75,7 @@
                     <td colspan="7" class="text-center py-4 text-muted">
                         <i class="bi bi-calendar2-x fs-2 d-block mb-2 text-secondary"></i>
                         @if(($rsvpSearch ?? '') !== '')
-                            Tidak ditemukan peserta konfirmasi kehadiran dengan nama "<strong>{{ $rsvpSearch }}</strong>".
+                            Tidak ditemukan peserta konfirmasi kehadiran dengan nama atau no. HP "<strong>{{ $rsvpSearch }}</strong>".
                         @else
                             Belum ada peserta yang mengisi konfirmasi kehadiran (RSVP).
                         @endif
@@ -97,7 +130,7 @@
         <div class="text-center py-4 text-muted bg-light rounded-4">
             <i class="bi bi-calendar2-x fs-2 d-block mb-2 text-secondary"></i>
             @if(($rsvpSearch ?? '') !== '')
-                Tidak ditemukan peserta konfirmasi kehadiran dengan nama "<strong>{{ $rsvpSearch }}</strong>".
+                Tidak ditemukan peserta konfirmasi kehadiran dengan nama atau no. HP "<strong>{{ $rsvpSearch }}</strong>".
             @else
                 Belum ada peserta yang mengisi konfirmasi kehadiran (RSVP).
             @endif

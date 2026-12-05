@@ -484,6 +484,61 @@ class EventController extends Controller
         }
     }
 
+    /**
+     * Memvalidasi parameter kolom & arah pengurutan terhadap daftar kolom yang diizinkan.
+     *
+     * @param  array<int, string>  $allowedColumns
+     * @return array{0: string, 1: string}
+     */
+    protected function resolveSort(
+        Request $request,
+        string $sortParam,
+        string $dirParam,
+        array $allowedColumns,
+        string $defaultSort,
+        string $defaultDir = 'desc'
+    ): array {
+        $sort = trim((string) $request->query($sortParam, $defaultSort));
+        if (! in_array($sort, $allowedColumns, true)) {
+            $sort = $defaultSort;
+        }
+
+        $dir = strtolower(trim((string) $request->query($dirParam, $defaultDir)));
+        if (! in_array($dir, ['asc', 'desc'], true)) {
+            $dir = $defaultDir;
+        }
+
+        return [$sort, $dir];
+    }
+
+    protected function buildRsvpsQuery(Event $event, string $search, string $sort, string $dir)
+    {
+        $query = $event->rsvps()->with(['member', 'user']);
+
+        if ($search !== '') {
+            $query->where(function ($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")
+                    ->orWhere('phone', 'like', "%{$search}%");
+            });
+        }
+
+        return $query->orderBy($sort, $dir)->orderBy('id', $dir);
+    }
+
+    protected function buildPresencesQuery(Event $event, string $search, string $sort, string $dir)
+    {
+        $query = $event->presences()->with(['member', 'user']);
+
+        if ($search !== '') {
+            $query->where(function ($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")
+                    ->orWhere('phone', 'like', "%{$search}%");
+            });
+        }
+
+        return $query->orderBy($sort, $dir)->orderBy('id', $dir);
+    }
+
     public function show(Request $request, $id)
     {
         $event = Event::with(['presences.member', 'presences.user', 'creator', 'section.pac', 'workgroup.pac', 'program.section.pac', 'program.workgroup.pac'])
@@ -497,37 +552,35 @@ class EventController extends Controller
         $rsvpSearch = trim((string) $request->query('rsvp_search', ''));
         $ajaxSection = $request->ajax() ? (string) $request->query('ajax_section', '') : '';
 
-        if ($ajaxSection === 'rsvps') {
-            $rsvpsQuery = $event->rsvps()->with(['member', 'user'])->latest('confirmed_at');
-            if ($rsvpSearch !== '') {
-                $rsvpsQuery->where('name', 'like', "%{$rsvpSearch}%");
-            }
-            $rsvps = $rsvpsQuery->paginate(20, ['*'], 'rsvp_page')->appends($request->except(['ajax_section', '_t']));
+        $allowedRsvpSorts = ['name', 'attendance_status', 'phone', 'institution_or_pac', 'notes', 'confirmed_at'];
+        $allowedPresenceSorts = ['name', 'nik_or_member_number', 'phone', 'institution_or_pac', 'attended_at', 'certificate_number'];
 
-            return view('admin.events.partials.rsvp_table', compact('event', 'rsvps', 'rsvpSearch'));
+        [$rsvpSort, $rsvpDir] = $this->resolveSort($request, 'rsvp_sort', 'rsvp_dir', $allowedRsvpSorts, 'confirmed_at', 'desc');
+        [$presenceSort, $presenceDir] = $this->resolveSort($request, 'presence_sort', 'presence_dir', $allowedPresenceSorts, 'attended_at', 'desc');
+
+        if ($ajaxSection === 'rsvps') {
+            $rsvps = $this->buildRsvpsQuery($event, $rsvpSearch, $rsvpSort, $rsvpDir)
+                ->paginate(20, ['*'], 'rsvp_page')
+                ->appends($request->except(['ajax_section', '_t']));
+
+            return view('admin.events.partials.rsvp_table', compact('event', 'rsvps', 'rsvpSearch', 'rsvpSort', 'rsvpDir'));
         }
 
         if ($ajaxSection === 'presences') {
-            $presencesQuery = $event->presences()->with(['member', 'user'])->latest('attended_at');
-            if ($presenceSearch !== '') {
-                $presencesQuery->where('name', 'like', "%{$presenceSearch}%");
-            }
-            $presences = $presencesQuery->paginate(20)->appends($request->except(['ajax_section', '_t']));
+            $presences = $this->buildPresencesQuery($event, $presenceSearch, $presenceSort, $presenceDir)
+                ->paginate(20)
+                ->appends($request->except(['ajax_section', '_t']));
 
-            return view('admin.events.partials.presence_table', compact('event', 'presences', 'presenceSearch'));
+            return view('admin.events.partials.presence_table', compact('event', 'presences', 'presenceSearch', 'presenceSort', 'presenceDir'));
         }
 
-        $presencesQuery = $event->presences()->with(['member', 'user'])->latest('attended_at');
-        if ($presenceSearch !== '') {
-            $presencesQuery->where('name', 'like', "%{$presenceSearch}%");
-        }
-        $presences = $presencesQuery->paginate(20)->appends($request->except(['ajax_section', '_t']));
+        $presences = $this->buildPresencesQuery($event, $presenceSearch, $presenceSort, $presenceDir)
+            ->paginate(20)
+            ->appends($request->except(['ajax_section', '_t']));
 
-        $rsvpsQuery = $event->rsvps()->with(['member', 'user'])->latest('confirmed_at');
-        if ($rsvpSearch !== '') {
-            $rsvpsQuery->where('name', 'like', "%{$rsvpSearch}%");
-        }
-        $rsvps = $rsvpsQuery->paginate(20, ['*'], 'rsvp_page')->appends($request->except(['ajax_section', '_t']));
+        $rsvps = $this->buildRsvpsQuery($event, $rsvpSearch, $rsvpSort, $rsvpDir)
+            ->paginate(20, ['*'], 'rsvp_page')
+            ->appends($request->except(['ajax_section', '_t']));
 
         $rsvpCounts = [
             'hadir' => $event->rsvps()->where('attendance_status', EventRsvp::STATUS_HADIR)->count(),
@@ -545,7 +598,11 @@ class EventController extends Controller
             'rsvps',
             'rsvpCounts',
             'rsvpSearch',
+            'rsvpSort',
+            'rsvpDir',
             'presenceSearch',
+            'presenceSort',
+            'presenceDir',
             'sections',
             'formSections',
             'formWorkgroups'
@@ -863,11 +920,9 @@ class EventController extends Controller
         $this->ensureCanViewEvent($event, auth()->user(), 'Anda hanya dapat mengekspor data kegiatan di wilayah PAC Anda.');
 
         $search = trim((string) $request->query('rsvp_search', ''));
-        $query = $event->rsvps()->with(['member', 'user'])->orderBy('confirmed_at')->orderBy('id');
-        if ($search !== '') {
-            $query->where('name', 'like', "%{$search}%");
-        }
-        $rsvps = $query->get();
+        $allowedRsvpSorts = ['name', 'attendance_status', 'phone', 'institution_or_pac', 'notes', 'confirmed_at'];
+        [$sort, $dir] = $this->resolveSort($request, 'rsvp_sort', 'rsvp_dir', $allowedRsvpSorts, 'confirmed_at', 'asc');
+        $rsvps = $this->buildRsvpsQuery($event, $search, $sort, $dir)->get();
 
         $rsvpCounts = [
             'hadir' => $rsvps->where('attendance_status', EventRsvp::STATUS_HADIR)->count(),
@@ -901,11 +956,9 @@ class EventController extends Controller
         $this->ensureCanViewEvent($event, auth()->user(), 'Anda hanya dapat mengekspor data kegiatan di wilayah PAC Anda.');
 
         $search = trim((string) $request->query('presence_search', ''));
-        $query = $event->presences()->with(['member', 'user'])->orderBy('attended_at')->orderBy('id');
-        if ($search !== '') {
-            $query->where('name', 'like', "%{$search}%");
-        }
-        $presences = $query->get();
+        $allowedPresenceSorts = ['name', 'nik_or_member_number', 'phone', 'institution_or_pac', 'attended_at', 'certificate_number'];
+        [$sort, $dir] = $this->resolveSort($request, 'presence_sort', 'presence_dir', $allowedPresenceSorts, 'attended_at', 'asc');
+        $presences = $this->buildPresencesQuery($event, $search, $sort, $dir)->get();
 
         $logoPath = public_path('images/logo_isnu.png');
         $logoDataUri = file_exists($logoPath)

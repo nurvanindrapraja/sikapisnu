@@ -334,6 +334,59 @@ class EventMediaAndRsvpTest extends TestCase
             ->assertDontSee('Budi Santoso Hadir')
             ->assertDontSee('Ahmad Fulan RSVP');
 
+        // Pencarian berdasarkan No. HP pada tabel RSVP & Presensi
+        $this->actingAs($admin)
+            ->get(route('admin.events.show', ['id' => $event->id, 'ajax_section' => 'rsvps', 'rsvp_search' => '081200002222']), [
+                'X-Requested-With' => 'XMLHttpRequest',
+            ])
+            ->assertStatus(200)
+            ->assertSee('Siti Aminah RSVP')
+            ->assertDontSee('Ahmad Fulan RSVP');
+
+        $this->actingAs($admin)
+            ->get(route('admin.events.show', ['id' => $event->id, 'ajax_section' => 'presences', 'presence_search' => '081200003333']), [
+                'X-Requested-With' => 'XMLHttpRequest',
+            ])
+            ->assertStatus(200)
+            ->assertSee('Budi Santoso Hadir')
+            ->assertDontSee('Dewi Kartika Hadir');
+
+        // Pengurutan kolom via AJAX (asc & desc) pada tabel RSVP & Presensi
+        $this->actingAs($admin)
+            ->get(route('admin.events.show', ['id' => $event->id, 'ajax_section' => 'rsvps', 'rsvp_sort' => 'name', 'rsvp_dir' => 'asc']), [
+                'X-Requested-With' => 'XMLHttpRequest',
+            ])
+            ->assertStatus(200)
+            ->assertSeeInOrder(['Ahmad Fulan RSVP', 'Siti Aminah RSVP']);
+
+        $this->actingAs($admin)
+            ->get(route('admin.events.show', ['id' => $event->id, 'ajax_section' => 'rsvps', 'rsvp_sort' => 'name', 'rsvp_dir' => 'desc']), [
+                'X-Requested-With' => 'XMLHttpRequest',
+            ])
+            ->assertStatus(200)
+            ->assertSeeInOrder(['Siti Aminah RSVP', 'Ahmad Fulan RSVP']);
+
+        $this->actingAs($admin)
+            ->get(route('admin.events.show', ['id' => $event->id, 'ajax_section' => 'presences', 'presence_sort' => 'name', 'presence_dir' => 'asc']), [
+                'X-Requested-With' => 'XMLHttpRequest',
+            ])
+            ->assertStatus(200)
+            ->assertSeeInOrder(['Budi Santoso Hadir', 'Dewi Kartika Hadir']);
+
+        $this->actingAs($admin)
+            ->get(route('admin.events.show', ['id' => $event->id, 'ajax_section' => 'presences', 'presence_sort' => 'name', 'presence_dir' => 'desc']), [
+                'X-Requested-With' => 'XMLHttpRequest',
+            ])
+            ->assertStatus(200)
+            ->assertSeeInOrder(['Dewi Kartika Hadir', 'Budi Santoso Hadir']);
+
+        // Kolom sort tidak valid aman (fallback ke default tanpa error SQL)
+        $this->actingAs($admin)
+            ->get(route('admin.events.show', ['id' => $event->id, 'ajax_section' => 'rsvps', 'rsvp_sort' => 'invalid_col; DROP TABLE events;', 'rsvp_dir' => 'sideways']), [
+                'X-Requested-With' => 'XMLHttpRequest',
+            ])
+            ->assertStatus(200);
+
         // Pencarian nama pada tabel Presensi tidak menghilangkan data tabel RSVP
         $this->actingAs($admin)
             ->get(route('admin.events.show', ['id' => $event->id, 'presence_search' => 'Dewi']))

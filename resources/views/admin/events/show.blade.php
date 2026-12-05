@@ -576,8 +576,8 @@
                        value="{{ $rsvpSearch ?? '' }}"
                        autocomplete="off"
                        class="form-control border-start-0"
-                       placeholder="Ketik nama peserta konfirmasi..."
-                       aria-label="Cari nama peserta konfirmasi">
+                       placeholder="Ketik nama atau no. HP peserta..."
+                       aria-label="Cari nama atau no. HP peserta konfirmasi">
                 <button type="button"
                         id="rsvpSearchClear"
                         class="btn btn-outline-secondary {{ ($rsvpSearch ?? '') === '' ? 'd-none' : '' }}"
@@ -590,7 +590,7 @@
         <div class="d-flex flex-wrap align-items-center gap-2 flex-shrink-0">
             <a id="rsvpExportPdfBtn"
                data-base-url="{{ route('admin.events.rsvps.export_pdf', $event->id) }}"
-               href="{{ route('admin.events.rsvps.export_pdf', array_filter(['id' => $event->id, 'rsvp_search' => ($rsvpSearch ?? '') !== '' ? $rsvpSearch : null])) }}"
+               href="{{ route('admin.events.rsvps.export_pdf', array_filter(['id' => $event->id, 'rsvp_search' => ($rsvpSearch ?? '') !== '' ? $rsvpSearch : null, 'rsvp_sort' => $rsvpSort ?? null, 'rsvp_dir' => $rsvpDir ?? null])) }}"
                class="btn btn-sm btn-outline-danger rounded-pill px-3 fw-semibold shadow-sm">
                 <i class="bi bi-file-earmark-pdf-fill me-1"></i> Export PDF
             </a>
@@ -662,8 +662,8 @@
                        value="{{ $presenceSearch ?? '' }}"
                        autocomplete="off"
                        class="form-control border-start-0"
-                       placeholder="Ketik nama peserta hadir..."
-                       aria-label="Cari nama peserta hadir">
+                       placeholder="Ketik nama atau no. HP peserta..."
+                       aria-label="Cari nama atau no. HP peserta hadir">
                 <button type="button"
                         id="presenceSearchClear"
                         class="btn btn-outline-secondary {{ ($presenceSearch ?? '') === '' ? 'd-none' : '' }}"
@@ -676,7 +676,7 @@
         <div class="d-flex flex-wrap align-items-center gap-2 flex-shrink-0">
             <a id="presenceExportPdfBtn"
                data-base-url="{{ route('admin.events.presences.export_pdf', $event->id) }}"
-               href="{{ route('admin.events.presences.export_pdf', array_filter(['id' => $event->id, 'presence_search' => ($presenceSearch ?? '') !== '' ? $presenceSearch : null])) }}"
+               href="{{ route('admin.events.presences.export_pdf', array_filter(['id' => $event->id, 'presence_search' => ($presenceSearch ?? '') !== '' ? $presenceSearch : null, 'presence_sort' => $presenceSort ?? null, 'presence_dir' => $presenceDir ?? null])) }}"
                class="btn btn-sm btn-outline-danger rounded-pill px-3 fw-semibold shadow-sm">
                 <i class="bi bi-file-earmark-pdf-fill me-1"></i> Export PDF
             </a>
@@ -1082,6 +1082,8 @@
 
             let debounceTimer = null;
             let activeController = null;
+            let currentSort = config.initialSort || '';
+            let currentDir = config.initialDir || '';
 
             function updateExportLink(term) {
                 if (!exportBtn) {
@@ -1094,6 +1096,12 @@
                 const url = new URL(base, window.location.origin);
                 if (term) {
                     url.searchParams.set(config.queryParam, term);
+                }
+                if (currentSort) {
+                    url.searchParams.set(config.sortParam, currentSort);
+                }
+                if (currentDir) {
+                    url.searchParams.set(config.dirParam, currentDir);
                 }
                 exportBtn.setAttribute('href', url.toString());
             }
@@ -1121,6 +1129,12 @@
                     url.searchParams.set(config.queryParam, term);
                 } else {
                     url.searchParams.delete(config.queryParam);
+                }
+                if (currentSort) {
+                    url.searchParams.set(config.sortParam, currentSort);
+                }
+                if (currentDir) {
+                    url.searchParams.set(config.dirParam, currentDir);
                 }
 
                 if (progressEl) {
@@ -1196,14 +1210,23 @@
                 });
             }
 
-            // Delegasi klik paginasi agar pindah halaman juga berjalan via AJAX
+            // Delegasi klik pengurutan kolom & paginasi agar berjalan via AJAX dengan progress bar
             container.addEventListener('click', function (e) {
-                const link = e.target.closest('.pagination a');
-                if (!link || !link.href) {
+                const sortLink = e.target.closest('a.sortable-col');
+                if (sortLink) {
+                    e.preventDefault();
+                    currentSort = sortLink.getAttribute('data-sort') || '';
+                    currentDir = sortLink.getAttribute('data-dir') || 'asc';
+                    loadTable();
+                    return;
+                }
+
+                const pageLink = e.target.closest('.pagination a');
+                if (!pageLink || !pageLink.href) {
                     return;
                 }
                 e.preventDefault();
-                loadTable(link.href);
+                loadTable(pageLink.href);
             });
         }
 
@@ -1215,6 +1238,10 @@
             exportBtnId: 'rsvpExportPdfBtn',
             ajaxSection: 'rsvps',
             queryParam: 'rsvp_search',
+            sortParam: 'rsvp_sort',
+            dirParam: 'rsvp_dir',
+            initialSort: @json($rsvpSort ?? 'confirmed_at'),
+            initialDir: @json($rsvpDir ?? 'desc'),
         });
 
         setupAjaxTableSearch({
@@ -1225,6 +1252,10 @@
             exportBtnId: 'presenceExportPdfBtn',
             ajaxSection: 'presences',
             queryParam: 'presence_search',
+            sortParam: 'presence_sort',
+            dirParam: 'presence_dir',
+            initialSort: @json($presenceSort ?? 'attended_at'),
+            initialDir: @json($presenceDir ?? 'desc'),
         });
     });
 </script>

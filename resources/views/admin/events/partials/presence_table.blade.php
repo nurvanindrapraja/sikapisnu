@@ -1,15 +1,48 @@
+@php
+    $currentSort = $presenceSort ?? 'attended_at';
+    $currentDir = $presenceDir ?? 'desc';
+    $sortColumns = [
+        'name' => 'Nama Peserta',
+        'nik_or_member_number' => 'NIK / No. Anggota',
+        'phone' => 'No. WhatsApp / HP',
+        'institution_or_pac' => 'Institusi / PAC',
+        'attended_at' => 'Waktu Presensi',
+        'certificate_number' => 'Sertifikat (PDF)',
+    ];
+@endphp
+
 <!-- Desktop Table View (>= 768px) -->
 <div class="d-none d-md-block table-responsive">
     <table class="table table-hover align-middle mb-0">
         <thead class="table-light">
             <tr>
                 <th style="width: 50px;">No</th>
-                <th>Nama Peserta</th>
-                <th>NIK / No. Anggota</th>
-                <th>No. WhatsApp / HP</th>
-                <th>Institusi / PAC</th>
-                <th>Waktu Presensi</th>
-                <th>Sertifikat (PDF)</th>
+                @foreach($sortColumns as $colKey => $colLabel)
+                    @php
+                        $isActive = $currentSort === $colKey;
+                        $nextDir = ($isActive && $currentDir === 'asc') ? 'desc' : 'asc';
+                        $sortUrl = route('admin.events.show', array_filter([
+                            'id' => $event->id,
+                            'presence_search' => ($presenceSearch ?? '') !== '' ? $presenceSearch : null,
+                            'presence_sort' => $colKey,
+                            'presence_dir' => $nextDir,
+                        ]));
+                    @endphp
+                    <th>
+                        <a href="{{ $sortUrl }}"
+                           class="sortable-col text-decoration-none d-inline-flex align-items-center gap-1 {{ $isActive ? 'text-success fw-bold' : 'text-dark' }}"
+                           data-sort="{{ $colKey }}"
+                           data-dir="{{ $nextDir }}"
+                           title="Urutkan berdasarkan {{ $colLabel }}">
+                            <span>{{ $colLabel }}</span>
+                            @if($isActive)
+                                <i class="bi {{ $currentDir === 'asc' ? 'bi-sort-up' : 'bi-sort-down' }} small"></i>
+                            @else
+                                <i class="bi bi-arrow-down-up text-muted opacity-50 small"></i>
+                            @endif
+                        </a>
+                    </th>
+                @endforeach
             </tr>
         </thead>
         <tbody>
@@ -53,7 +86,7 @@
                     <td colspan="7" class="text-center py-5 text-muted">
                         <i class="bi bi-person-x fs-1 d-block mb-2 text-secondary"></i>
                         @if(($presenceSearch ?? '') !== '')
-                            Tidak ditemukan peserta hadir dengan nama "<strong>{{ $presenceSearch }}</strong>".
+                            Tidak ditemukan peserta hadir dengan nama atau no. HP "<strong>{{ $presenceSearch }}</strong>".
                         @else
                             Belum ada data presensi yang masuk.
                         @endif
@@ -115,7 +148,7 @@
         <div class="text-center py-5 text-muted bg-light rounded-4">
             <i class="bi bi-person-x fs-1 d-block mb-2 text-secondary"></i>
             @if(($presenceSearch ?? '') !== '')
-                Tidak ditemukan peserta hadir dengan nama "<strong>{{ $presenceSearch }}</strong>".
+                Tidak ditemukan peserta hadir dengan nama atau no. HP "<strong>{{ $presenceSearch }}</strong>".
             @else
                 Belum ada data presensi yang masuk.
             @endif
