@@ -1047,7 +1047,7 @@ class EventController extends Controller
         ]);
     }
 
-    public function downloadCertificate(int $id, int $presenceId, EventCertificateService $certificateService)
+    public function downloadCertificate(Request $request, int $id, int $presenceId, EventCertificateService $certificateService)
     {
         $event = Event::with(['section.pac', 'workgroup.pac', 'program.section.pac', 'program.workgroup.pac'])->findOrFail($id);
 
@@ -1068,8 +1068,16 @@ class EventController extends Controller
         $presence = $event->presences()->findOrFail($presenceId);
 
         $pdf = $certificateService->generatePdf($presence);
+        $filename = $certificateService->buildDownloadFilename($presence);
 
-        return $pdf->download($certificateService->buildDownloadFilename($presence));
+        if ($request->boolean('preview')) {
+            return response($pdf->output(), 200, [
+                'Content-Type' => 'application/pdf',
+                'Content-Disposition' => 'inline; filename="'.$filename.'"',
+            ]);
+        }
+
+        return $pdf->download($filename);
     }
 
     public function syncRsvpsToPresences(Request $request, int $id, EventCertificateService $certificateService)

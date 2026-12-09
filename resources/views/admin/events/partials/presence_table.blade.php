@@ -69,9 +69,15 @@
                             <code class="d-block small text-success mb-1">{{ $p->certificate_number }}</code>
                         @endif
                         @if($event->isCertificateDownloadable())
-                            <a href="{{ route('admin.events.presences.certificate', [$event->id, $p->id]) }}" class="btn btn-sm btn-outline-success rounded-pill px-3 py-1 fw-semibold" title="Unduh Sertifikat PDF">
+                            <button type="button"
+                                    class="btn btn-sm btn-outline-success rounded-pill px-3 py-1 fw-semibold btn-preview-participant-cert"
+                                    data-preview-url="{{ route('admin.events.presences.certificate', [$event->id, $p->id, 'preview' => 1]) }}"
+                                    data-download-url="{{ route('admin.events.presences.certificate', [$event->id, $p->id]) }}"
+                                    data-participant-name="{{ $p->name }}"
+                                    data-cert-number="{{ $p->certificate_number ?: '-' }}"
+                                    title="Pratinjau & Unduh Sertifikat PDF">
                                 <i class="bi bi-file-earmark-pdf-fill me-1"></i> Unduh PDF
-                            </a>
+                            </button>
                         @elseif($event->certificate_enabled)
                             <span class="badge bg-light text-secondary border rounded-pill px-3 py-1 small" title="{{ $event->certificate_unavailable_message }}">
                                 <i class="bi bi-lock-fill me-1"></i> Menunggu Acara Selesai
@@ -134,9 +140,14 @@
                     @endif
                 </div>
                 @if($event->isCertificateDownloadable())
-                    <a href="{{ route('admin.events.presences.certificate', [$event->id, $p->id]) }}" class="btn btn-sm btn-outline-success rounded-pill w-100 fw-semibold">
+                    <button type="button"
+                            class="btn btn-sm btn-outline-success rounded-pill w-100 fw-semibold btn-preview-participant-cert"
+                            data-preview-url="{{ route('admin.events.presences.certificate', [$event->id, $p->id, 'preview' => 1]) }}"
+                            data-download-url="{{ route('admin.events.presences.certificate', [$event->id, $p->id]) }}"
+                            data-participant-name="{{ $p->name }}"
+                            data-cert-number="{{ $p->certificate_number ?: '-' }}">
                         <i class="bi bi-file-earmark-pdf-fill me-1"></i> Unduh Sertifikat (PDF)
-                    </a>
+                    </button>
                 @elseif($event->certificate_enabled)
                     <div class="text-center text-muted small bg-light rounded-pill py-2 px-3 border">
                         <i class="bi bi-lock-fill me-1"></i> Sertifikat tersedia setelah acara selesai

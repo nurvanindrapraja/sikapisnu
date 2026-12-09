@@ -51,25 +51,25 @@
 <div class="row g-4 mb-4">
     <!-- Event Details Card -->
     <div class="col-lg-8">
-        <div class="card border-0 shadow-sm rounded-4 h-100">
-            <div class="card-body p-4">
-                <div class="d-flex justify-content-between align-items-start gap-3 mb-3">
-                    <div class="min-w-0">
+        <div class="card border-0 shadow-sm rounded-4 h-100 overflow-hidden">
+            <div class="card-body p-3 p-md-4">
+                <div class="d-flex justify-content-between align-items-start gap-2 mb-3">
+                    <div class="min-w-0 flex-grow-1">
                         <div class="d-flex flex-wrap gap-2 align-items-center mb-2">
                             <span class="badge bg-success-subtle text-success border border-success-subtle px-3 py-1 rounded-pill">
                                 <i class="bi bi-calendar-event me-1"></i> {{ strtoupper($event->status) }}
                             </span>
                             @if($event->workgroup)
-                                <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle px-3 py-1 rounded-pill">
+                                <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle px-3 py-1 rounded-pill text-wrap text-start mw-100" style="white-space: normal;">
                                     <i class="bi bi-people-fill me-1"></i> Pokja: {{ $event->workgroup->name }}
                                 </span>
                             @elseif($event->section)
-                                <span class="badge bg-light text-dark border px-3 py-1 rounded-pill">
+                                <span class="badge bg-light text-dark border px-3 py-1 rounded-pill text-wrap text-start mw-100" style="white-space: normal;">
                                     <i class="bi bi-diagram-2 text-success me-1"></i> Seksi: {{ $event->section->name }}
                                 </span>
                             @endif
                             @if($event->program)
-                                <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-3 py-1 rounded-pill">
+                                <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-3 py-1 rounded-pill text-wrap text-start mw-100" style="white-space: normal;">
                                     <i class="bi bi-card-checklist me-1"></i> Program: {{ $event->program->name }}
                                 </span>
                             @endif
@@ -81,7 +81,7 @@
                         </div>
                         <h4 class="fw-bold text-dark m-0 text-break">{{ $event->title }}</h4>
                     </div>
-                    <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                    <div class="d-flex align-items-center gap-1 gap-md-2 flex-shrink-0">
                         @if($isCompletedEvent)
                         <a href="{{ $publicReportUrl }}"
                            target="_blank"
@@ -199,11 +199,17 @@
 
                 <!-- LPJ & Documentation Section -->
                 <div class="border-top pt-4">
-                    <div class="d-flex justify-content-between align-items-center mb-3">
-                        <h6 class="fw-bold text-dark m-0"><i class="bi bi-folder-symlink-fill text-success me-2"></i> Laporan (LPJ) & Foto Dokumentasi</h6>
+                    <div class="d-flex justify-content-between align-items-center gap-2 mb-3">
+                        <h6 class="fw-bold text-dark m-0 min-w-0"><i class="bi bi-folder-symlink-fill text-success me-2"></i> Laporan (LPJ) &amp; Foto Dokumentasi</h6>
                         @if($canManageEvent)
-                        <button type="button" class="btn btn-sm btn-outline-success rounded-pill px-3" data-bs-toggle="modal" data-bs-target="#modalUploadReport">
-                            <i class="bi bi-cloud-upload-fill me-1"></i> Upload LPJ / Foto
+                        <button type="button"
+                                class="btn btn-sm btn-outline-success rounded-pill px-2 px-md-3 d-inline-flex align-items-center justify-content-center flex-shrink-0 text-nowrap btn-mobile-icon"
+                                data-bs-toggle="modal"
+                                data-bs-target="#modalUploadReport"
+                                title="Upload LPJ / Foto"
+                                aria-label="Upload LPJ / Foto">
+                            <i class="bi bi-cloud-upload-fill"></i>
+                            <span class="d-none d-md-inline ms-1">Upload LPJ / Foto</span>
                         </button>
                         @endif
                     </div>
@@ -211,17 +217,27 @@
                     <!-- LPJ PDF File -->
                     <div class="mb-3">
                         @if($event->lpj_file)
-                            <div class="d-flex align-items-center justify-content-between bg-success-subtle p-3 rounded-3 border border-success-subtle">
-                                <div class="d-flex align-items-center gap-2">
-                                    <i class="bi bi-file-earmark-pdf-fill text-danger fs-3"></i>
-                                    <div>
-                                        <strong class="d-block text-dark">Laporan Pertanggungjawaban (LPJ).pdf</strong>
+                            @php
+                                $lpjUrl = asset('storage/'.$event->lpj_file);
+                                $lpjFilename = 'LPJ-'.(\Illuminate\Support\Str::slug(\Illuminate\Support\Str::limit($event->title, 50, '')) ?: 'kegiatan').'.pdf';
+                            @endphp
+                            <div class="d-flex align-items-center justify-content-between gap-2 bg-success-subtle p-3 rounded-3 border border-success-subtle">
+                                <div class="d-flex align-items-center gap-2 min-w-0">
+                                    <i class="bi bi-file-earmark-pdf-fill text-danger fs-3 flex-shrink-0"></i>
+                                    <div class="min-w-0">
+                                        <strong class="d-block text-dark text-break">Laporan Pertanggungjawaban (LPJ).pdf</strong>
                                         <small class="text-success">File LPJ Resmi Tersimpan</small>
                                     </div>
                                 </div>
-                                <a href="{{ asset('storage/'.$event->lpj_file) }}" target="_blank" class="btn btn-sm btn-success rounded-pill px-3">
-                                    <i class="bi bi-download me-1"></i> Unduh LPJ PDF
-                                </a>
+                                <button type="button"
+                                        class="btn btn-sm btn-success rounded-pill px-2 px-md-3 d-inline-flex align-items-center justify-content-center flex-shrink-0 text-nowrap btn-mobile-icon fw-semibold shadow-sm"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#modalPreviewLpj"
+                                        title="Pratinjau & Unduh LPJ PDF"
+                                        aria-label="Pratinjau & Unduh LPJ PDF">
+                                    <i class="bi bi-download"></i>
+                                    <span class="d-none d-md-inline ms-1">Unduh LPJ PDF</span>
+                                </button>
                             </div>
                         @else
                             <div class="bg-light p-3 rounded-3 text-center text-muted small border">
@@ -238,8 +254,12 @@
                             <div class="row g-2">
                                 @foreach($event->documentation_photos as $index => $photo)
                                     <div class="col-4 col-md-3 position-relative">
-                                        <a href="{{ asset('storage/'.$photo) }}" target="_blank">
-                                            <img src="{{ asset('storage/'.$photo) }}" alt="Dokumentasi" class="img-fluid rounded-3 object-fit-cover shadow-sm w-100" style="height: 100px;">
+                                        <a href="{{ asset('storage/'.$photo) }}"
+                                           class="d-block event-photo-preview-trigger"
+                                           data-photo-index="{{ $index }}"
+                                           data-photo-url="{{ asset('storage/'.$photo) }}"
+                                           data-photo-title="Foto Dokumentasi #{{ $index + 1 }} - {{ $event->title }}">
+                                            <img src="{{ asset('storage/'.$photo) }}" alt="Dokumentasi {{ $index + 1 }}" class="img-fluid rounded-3 object-fit-cover shadow-sm w-100" style="height: 100px; cursor: pointer;">
                                         </a>
                                         @if($canManageEvent)
                                         <form action="{{ route('admin.events.delete_photo', [$event->id, $index]) }}" method="POST" class="position-absolute top-0 end-0 p-1">
@@ -1124,9 +1144,293 @@
 </div>
 @endif
 
+@if($event->lpj_file)
+<!-- Modal Preview LPJ PDF -->
+<div class="modal fade" id="modalPreviewLpj" tabindex="-1" aria-labelledby="modalPreviewLpjLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+            <div class="modal-header bg-isnu text-white border-0 py-3 px-4">
+                <h6 class="modal-title fw-bold d-flex align-items-center gap-2 m-0" id="modalPreviewLpjLabel">
+                    <i class="bi bi-file-earmark-pdf-fill text-warning fs-5"></i>
+                    <span>Pratinjau Laporan Pertanggungjawaban (LPJ)</span>
+                </h6>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Tutup"></button>
+            </div>
+            <div class="modal-body p-0 position-relative" style="min-height: 75vh; background-color: #eef2f0;">
+                <div id="lpjPreviewLoading" class="position-absolute top-0 start-0 w-100 h-100 d-flex flex-column align-items-center justify-content-center bg-light bg-opacity-75" style="z-index: 5;">
+                    <div class="spinner-border text-success mb-2" role="status">
+                        <span class="visually-hidden">Memuat...</span>
+                    </div>
+                    <small class="text-muted fw-semibold">Memuat pratinjau dokumen LPJ PDF...</small>
+                </div>
+                <iframe id="lpjPreviewIframe"
+                        data-lpj-url="{{ asset('storage/'.$event->lpj_file) }}"
+                        src="about:blank"
+                        class="w-100 border-0 d-block"
+                        style="height: 75vh; background: #eef2f0;"
+                        title="Pratinjau LPJ PDF"></iframe>
+            </div>
+            <div class="modal-footer bg-light border-0 px-4 py-3 d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-2">
+                <small class="text-muted">
+                    <i class="bi bi-file-earmark-pdf text-danger me-1"></i>
+                    Laporan Pertanggungjawaban (LPJ) &mdash; {{ $event->title }}
+                </small>
+                <div class="d-flex flex-wrap gap-2">
+                    <a href="{{ asset('storage/'.$event->lpj_file) }}"
+                       target="_blank"
+                       rel="noopener noreferrer"
+                       class="btn btn-sm btn-outline-secondary rounded-pill px-3 fw-semibold">
+                        <i class="bi bi-box-arrow-up-right me-1"></i> Tab Baru
+                    </a>
+                    <a href="{{ asset('storage/'.$event->lpj_file) }}"
+                       download="LPJ-{{ \Illuminate\Support\Str::slug(\Illuminate\Support\Str::limit($event->title, 50, '')) ?: 'kegiatan' }}.pdf"
+                       class="btn btn-sm btn-success rounded-pill px-3 fw-semibold shadow-sm">
+                        <i class="bi bi-download me-1"></i> Unduh LPJ PDF
+                    </a>
+                    <button type="button" class="btn btn-sm btn-secondary rounded-pill px-3" data-bs-dismiss="modal">Tutup</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+@endif
+
+@if($event->documentation_photos && count($event->documentation_photos) > 0)
+<!-- Modal Preview Foto Dokumentasi Kegiatan -->
+<div class="modal fade" id="modalPreviewEventPhoto" tabindex="-1" aria-labelledby="modalPreviewEventPhotoLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+            <div class="modal-header bg-dark text-white border-0 py-3 px-4">
+                <div class="min-w-0 pe-3">
+                    <h6 class="modal-title fw-bold text-truncate m-0" id="modalPreviewEventPhotoLabel">Foto Dokumentasi Kegiatan</h6>
+                    <small class="text-white-50" id="eventPhotoPreviewCounter"></small>
+                </div>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Tutup"></button>
+            </div>
+            <div class="modal-body p-0 bg-black position-relative d-flex align-items-center justify-content-center" style="min-height: 50vh;">
+                <button type="button"
+                        id="eventPhotoPrevBtn"
+                        class="btn btn-dark bg-opacity-75 rounded-circle position-absolute start-0 ms-3 d-none"
+                        style="width: 40px; height: 40px; z-index: 5;"
+                        title="Foto Sebelumnya"
+                        aria-label="Foto Sebelumnya">
+                    <i class="bi bi-chevron-left"></i>
+                </button>
+                <img id="eventPhotoPreviewImg" src="" alt="Preview Foto Dokumentasi" class="img-fluid" style="max-height: 75vh;">
+                <button type="button"
+                        id="eventPhotoNextBtn"
+                        class="btn btn-dark bg-opacity-75 rounded-circle position-absolute end-0 me-3 d-none"
+                        style="width: 40px; height: 40px; z-index: 5;"
+                        title="Foto Berikutnya"
+                        aria-label="Foto Berikutnya">
+                    <i class="bi bi-chevron-right"></i>
+                </button>
+            </div>
+            <div class="modal-footer bg-dark border-0 py-3 px-4 justify-content-between flex-wrap gap-2">
+                <div class="d-flex gap-2">
+                    <a id="eventPhotoFullBtn" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-light rounded-pill px-3">
+                        <i class="bi bi-box-arrow-up-right me-1"></i> Ukuran Penuh
+                    </a>
+                    <a id="eventPhotoDownloadBtn" href="#" download class="btn btn-sm btn-success rounded-pill px-3 fw-semibold">
+                        <i class="bi bi-download me-1"></i> Unduh Foto
+                    </a>
+                </div>
+                <button type="button" class="btn btn-sm btn-secondary rounded-pill px-3" data-bs-dismiss="modal">Tutup</button>
+            </div>
+        </div>
+    </div>
+</div>
+@endif
+
+@if($event->isCertificateDownloadable())
+<!-- Modal Preview Sertifikat Peserta (PDF) -->
+<div class="modal fade" id="modalPreviewParticipantCertificate" tabindex="-1" aria-labelledby="modalPreviewParticipantCertificateLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+            <div class="modal-header bg-isnu text-white border-0 py-3 px-4">
+                <div class="min-w-0 pe-3">
+                    <h6 class="modal-title fw-bold text-truncate d-flex align-items-center gap-2 m-0" id="modalPreviewParticipantCertificateLabel">
+                        <i class="bi bi-award-fill text-warning fs-5 flex-shrink-0"></i>
+                        <span id="participantCertModalName" class="text-truncate">Pratinjau Sertifikat Peserta</span>
+                    </h6>
+                    <small class="text-white-50 d-block" id="participantCertModalNumber"></small>
+                </div>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Tutup"></button>
+            </div>
+            <div class="modal-body p-0 position-relative" style="min-height: 75vh; background-color: #eef2f0;">
+                <div id="participantCertLoading" class="position-absolute top-0 start-0 w-100 h-100 d-flex flex-column align-items-center justify-content-center bg-light bg-opacity-75" style="z-index: 5;">
+                    <div class="spinner-border text-success mb-2" role="status">
+                        <span class="visually-hidden">Memuat...</span>
+                    </div>
+                    <small class="text-muted fw-semibold">Menyiapkan pratinjau sertifikat PDF peserta...</small>
+                </div>
+                <iframe id="participantCertIframe"
+                        src="about:blank"
+                        class="w-100 border-0 d-block"
+                        style="height: 75vh; background: #eef2f0;"
+                        title="Pratinjau Sertifikat Peserta"></iframe>
+            </div>
+            <div class="modal-footer bg-light border-0 px-4 py-3 d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-2">
+                <small class="text-muted">
+                    <i class="bi bi-patch-check-fill text-success me-1"></i>
+                    Sertifikat Resmi Kegiatan &mdash; {{ $event->title }}
+                </small>
+                <div class="d-flex flex-wrap gap-2">
+                    <a id="participantCertNewTabBtn"
+                       href="#"
+                       target="_blank"
+                       rel="noopener noreferrer"
+                       class="btn btn-sm btn-outline-secondary rounded-pill px-3 fw-semibold">
+                        <i class="bi bi-box-arrow-up-right me-1"></i> Tab Baru
+                    </a>
+                    <a id="participantCertDownloadBtn"
+                       href="#"
+                       class="btn btn-sm btn-success rounded-pill px-3 fw-semibold shadow-sm">
+                        <i class="bi bi-download me-1"></i> Unduh Sertifikat (PDF)
+                    </a>
+                    <button type="button" class="btn btn-sm btn-secondary rounded-pill px-3" data-bs-dismiss="modal">Tutup</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+@endif
+
 @push('scripts')
 <script>
     document.addEventListener('DOMContentLoaded', function () {
+        // Preview Modal Sertifikat Peserta (delegasi klik agar tetap aktif setelah AJAX search/sort/pagination)
+        const pCertModalEl = document.getElementById('modalPreviewParticipantCertificate');
+        const pCertIframe = document.getElementById('participantCertIframe');
+        const pCertLoading = document.getElementById('participantCertLoading');
+        const pCertName = document.getElementById('participantCertModalName');
+        const pCertNumber = document.getElementById('participantCertModalNumber');
+        const pCertNewTab = document.getElementById('participantCertNewTabBtn');
+        const pCertDownload = document.getElementById('participantCertDownloadBtn');
+
+        if (pCertModalEl && pCertIframe) {
+            const pCertModal = bootstrap.Modal.getOrCreateInstance(pCertModalEl);
+
+            document.addEventListener('click', function (e) {
+                const trigger = e.target.closest('.btn-preview-participant-cert');
+                if (!trigger) {
+                    return;
+                }
+                e.preventDefault();
+                const previewUrl = trigger.getAttribute('data-preview-url');
+                const downloadUrl = trigger.getAttribute('data-download-url');
+                const participantName = trigger.getAttribute('data-participant-name') || 'Peserta';
+                const certNum = trigger.getAttribute('data-cert-number') || '-';
+
+                if (pCertName) pCertName.textContent = 'Sertifikat - ' + participantName;
+                if (pCertNumber) pCertNumber.textContent = 'Nomor: ' + certNum;
+                if (pCertNewTab) pCertNewTab.href = previewUrl || '#';
+                if (pCertDownload) pCertDownload.href = downloadUrl || '#';
+                if (pCertLoading) pCertLoading.classList.remove('d-none');
+                if (previewUrl) {
+                    pCertIframe.src = previewUrl + (previewUrl.includes('?') ? '&' : '?') + '_t=' + Date.now();
+                }
+                pCertModal.show();
+            });
+
+            pCertIframe.addEventListener('load', function () {
+                if (pCertIframe.src && pCertIframe.src !== 'about:blank' && pCertLoading) {
+                    pCertLoading.classList.add('d-none');
+                }
+            });
+
+            pCertModalEl.addEventListener('hidden.bs.modal', function () {
+                pCertIframe.src = 'about:blank';
+                if (pCertLoading) pCertLoading.classList.remove('d-none');
+            });
+        }
+
+        // Preview Modal LPJ PDF
+        const lpjModalEl = document.getElementById('modalPreviewLpj');
+        const lpjIframe = document.getElementById('lpjPreviewIframe');
+        const lpjLoading = document.getElementById('lpjPreviewLoading');
+        if (lpjModalEl && lpjIframe) {
+            lpjModalEl.addEventListener('show.bs.modal', function () {
+                const url = lpjIframe.getAttribute('data-lpj-url');
+                if (!url) return;
+                if (lpjLoading) lpjLoading.classList.remove('d-none');
+                lpjIframe.src = url + (url.includes('?') ? '&' : '?') + '_t=' + Date.now();
+            });
+            lpjIframe.addEventListener('load', function () {
+                if (lpjIframe.src && lpjIframe.src !== 'about:blank' && lpjLoading) {
+                    lpjLoading.classList.add('d-none');
+                }
+            });
+            lpjModalEl.addEventListener('hidden.bs.modal', function () {
+                lpjIframe.src = 'about:blank';
+                if (lpjLoading) lpjLoading.classList.remove('d-none');
+            });
+        }
+
+        // Preview Modal Foto Dokumentasi (dengan navigasi Prev/Next)
+        const photoTriggers = Array.from(document.querySelectorAll('.event-photo-preview-trigger'));
+        const photoModalEl = document.getElementById('modalPreviewEventPhoto');
+        const photoImg = document.getElementById('eventPhotoPreviewImg');
+        const photoTitle = document.getElementById('modalPreviewEventPhotoLabel');
+        const photoCounter = document.getElementById('eventPhotoPreviewCounter');
+        const photoFullBtn = document.getElementById('eventPhotoFullBtn');
+        const photoDownloadBtn = document.getElementById('eventPhotoDownloadBtn');
+        const photoPrevBtn = document.getElementById('eventPhotoPrevBtn');
+        const photoNextBtn = document.getElementById('eventPhotoNextBtn');
+
+        if (photoModalEl && photoTriggers.length > 0) {
+            const photoModal = bootstrap.Modal.getOrCreateInstance(photoModalEl);
+            let activePhotoIdx = 0;
+
+            function renderPhotoAt(index) {
+                const total = photoTriggers.length;
+                activePhotoIdx = (index + total) % total;
+                const item = photoTriggers[activePhotoIdx];
+                const url = item.getAttribute('data-photo-url') || item.getAttribute('href');
+                const title = item.getAttribute('data-photo-title') || 'Foto Dokumentasi Kegiatan';
+
+                if (photoImg) photoImg.src = url;
+                if (photoTitle) photoTitle.textContent = title;
+                if (photoCounter) photoCounter.textContent = 'Foto ' + (activePhotoIdx + 1) + ' dari ' + total;
+                if (photoFullBtn) photoFullBtn.href = url;
+                if (photoDownloadBtn) photoDownloadBtn.href = url;
+
+                const showNav = total > 1;
+                if (photoPrevBtn) photoPrevBtn.classList.toggle('d-none', !showNav);
+                if (photoNextBtn) photoNextBtn.classList.toggle('d-none', !showNav);
+            }
+
+            photoTriggers.forEach(function (trigger, idx) {
+                trigger.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    renderPhotoAt(idx);
+                    photoModal.show();
+                });
+            });
+
+            if (photoPrevBtn) {
+                photoPrevBtn.addEventListener('click', function () {
+                    renderPhotoAt(activePhotoIdx - 1);
+                });
+            }
+            if (photoNextBtn) {
+                photoNextBtn.addEventListener('click', function () {
+                    renderPhotoAt(activePhotoIdx + 1);
+                });
+            }
+
+            document.addEventListener('keydown', function (e) {
+                if (!photoModalEl.classList.contains('show') || photoTriggers.length <= 1) {
+                    return;
+                }
+                if (e.key === 'ArrowLeft') {
+                    renderPhotoAt(activePhotoIdx - 1);
+                } else if (e.key === 'ArrowRight') {
+                    renderPhotoAt(activePhotoIdx + 1);
+                }
+            });
+        }
+
         // Popup Modal Konfirmasi Impor / Masukkan ke Presensi (pengganti native confirm)
         const syncModalEl = document.getElementById('modalConfirmSyncPresence');
         const syncForm = document.getElementById('confirmSyncPresenceForm');

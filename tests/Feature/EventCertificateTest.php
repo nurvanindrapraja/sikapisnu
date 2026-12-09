@@ -148,10 +148,16 @@ class EventCertificateTest extends TestCase
             ->assertSee('H. Ketua PC ISNU')
             ->assertSee('Dr. Sekretaris PC ISNU');
 
-        // Admin PDF download works after event ended
+        // Admin PDF download & inline preview (?preview=1) work after event ended
         $adminPdfResp = $this->actingAs($admin)->get(route('admin.events.presences.certificate', [$event->id, $presence1->id]));
         $adminPdfResp->assertStatus(200);
         $this->assertStringStartsWith('%PDF-', $adminPdfResp->getContent());
+
+        $adminPreviewResp = $this->actingAs($admin)->get(route('admin.events.presences.certificate', [$event->id, $presence1->id, 'preview' => 1]));
+        $adminPreviewResp->assertStatus(200);
+        $this->assertStringContainsString('application/pdf', (string) $adminPreviewResp->headers->get('content-type'));
+        $this->assertStringContainsString('inline', (string) $adminPreviewResp->headers->get('content-disposition'));
+        $this->assertStringStartsWith('%PDF-', $adminPreviewResp->getContent());
     }
 
     public function test_pac_event_certificate_uses_pac_ketua_sekretaris_and_pac_stamp(): void

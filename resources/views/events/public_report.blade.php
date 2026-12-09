@@ -139,12 +139,12 @@
                                         <small class="text-success">Dokumen resmi LPJ kegiatan tersedia untuk publik</small>
                                     </div>
                                 </div>
-                                <a href="{{ asset('storage/' . $event->lpj_file) }}"
-                                   target="_blank"
-                                   rel="noopener noreferrer"
-                                   class="btn btn-sm btn-success rounded-pill px-4 py-2 fw-semibold shadow-sm flex-shrink-0">
+                                <button type="button"
+                                        class="btn btn-sm btn-success rounded-pill px-4 py-2 fw-semibold shadow-sm flex-shrink-0"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#publicLpjPreviewModal">
                                     <i class="bi bi-download me-1"></i> Lihat / Unduh LPJ PDF
-                                </a>
+                                </button>
                             </div>
                         @else
                             <div class="bg-light border rounded-4 p-3 text-center text-muted small">
@@ -266,6 +266,54 @@
     </div>
 </div>
 
+@if($event->lpj_file)
+<!-- Modal Preview LPJ PDF (Publik) -->
+<div class="modal fade" id="publicLpjPreviewModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+            <div class="modal-header bg-isnu text-white border-0 py-3 px-4">
+                <h6 class="modal-title fw-bold d-flex align-items-center gap-2 m-0">
+                    <i class="bi bi-file-earmark-pdf-fill text-warning fs-5"></i>
+                    <span>Pratinjau Laporan Pertanggungjawaban (LPJ)</span>
+                </h6>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Tutup"></button>
+            </div>
+            <div class="modal-body p-0 position-relative" style="min-height: 75vh; background-color: #eef2f0;">
+                <div id="publicLpjPreviewLoading" class="position-absolute top-0 start-0 w-100 h-100 d-flex flex-column align-items-center justify-content-center bg-light bg-opacity-75" style="z-index: 5;">
+                    <div class="spinner-border text-success mb-2" role="status">
+                        <span class="visually-hidden">Memuat...</span>
+                    </div>
+                    <small class="text-muted fw-semibold">Memuat pratinjau dokumen LPJ PDF...</small>
+                </div>
+                <iframe id="publicLpjPreviewIframe"
+                        data-lpj-url="{{ asset('storage/' . $event->lpj_file) }}"
+                        src="about:blank"
+                        class="w-100 border-0 d-block"
+                        style="height: 75vh; background: #eef2f0;"
+                        title="Pratinjau LPJ PDF"></iframe>
+            </div>
+            <div class="modal-footer bg-light border-0 px-4 py-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <small class="text-muted">Laporan Pertanggungjawaban (LPJ) &mdash; {{ $event->title }}</small>
+                <div class="d-flex flex-wrap gap-2">
+                    <a href="{{ asset('storage/' . $event->lpj_file) }}"
+                       target="_blank"
+                       rel="noopener noreferrer"
+                       class="btn btn-sm btn-outline-secondary rounded-pill px-3 fw-semibold">
+                        <i class="bi bi-box-arrow-up-right me-1"></i> Tab Baru
+                    </a>
+                    <a href="{{ asset('storage/' . $event->lpj_file) }}"
+                       download="LPJ-{{ \Illuminate\Support\Str::slug(\Illuminate\Support\Str::limit($event->title, 50, '')) ?: 'kegiatan' }}.pdf"
+                       class="btn btn-sm btn-success rounded-pill px-3 fw-semibold shadow-sm">
+                        <i class="bi bi-download me-1"></i> Unduh LPJ PDF
+                    </a>
+                    <button type="button" class="btn btn-sm btn-secondary rounded-pill px-3" data-bs-dismiss="modal">Tutup</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+@endif
+
 <!-- Lightbox Modal Foto Dokumentasi -->
 <div class="modal fade" id="publicDocLightbox" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-centered">
@@ -289,6 +337,27 @@
 
 <script>
     document.addEventListener('DOMContentLoaded', function () {
+        const publicLpjModal = document.getElementById('publicLpjPreviewModal');
+        const publicLpjIframe = document.getElementById('publicLpjPreviewIframe');
+        const publicLpjLoading = document.getElementById('publicLpjPreviewLoading');
+        if (publicLpjModal && publicLpjIframe) {
+            publicLpjModal.addEventListener('show.bs.modal', function () {
+                const url = publicLpjIframe.getAttribute('data-lpj-url');
+                if (!url) return;
+                if (publicLpjLoading) publicLpjLoading.classList.remove('d-none');
+                publicLpjIframe.src = url + (url.includes('?') ? '&' : '?') + '_t=' + Date.now();
+            });
+            publicLpjIframe.addEventListener('load', function () {
+                if (publicLpjIframe.src && publicLpjIframe.src !== 'about:blank' && publicLpjLoading) {
+                    publicLpjLoading.classList.add('d-none');
+                }
+            });
+            publicLpjModal.addEventListener('hidden.bs.modal', function () {
+                publicLpjIframe.src = 'about:blank';
+                if (publicLpjLoading) publicLpjLoading.classList.remove('d-none');
+            });
+        }
+
         const copyBtn = document.getElementById('copyPublicEventLinkBtn');
         const copyLabel = document.getElementById('copyPublicEventLinkLabel');
         if (copyBtn && copyLabel) {
