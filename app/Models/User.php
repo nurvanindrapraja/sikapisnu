@@ -796,6 +796,62 @@ class User extends Authenticatable
     }
 
     /**
+     * Memeriksa apakah user berhak mengakses menu Arsip Dokumen Penting ISNU (MoU, PKS, dll).
+     * Hak akses: Admin (Super Admin / Admin Kota / Admin) serta Ketua, Wakil Ketua, Sekretaris,
+     * Wakil Sekretaris, Bendahara, dan Wakil Bendahara tingkat PC.
+     */
+    public function canAccessImportantDocuments(): bool
+    {
+        if ($this->isSuperAdmin() || $this->isAdminKota() || $this->role === 'admin') {
+            return true;
+        }
+
+        if (! $this->isOfficerPc()) {
+            return false;
+        }
+
+        $title = (string) $this->getOfficerPositionTitle();
+
+        return in_array($title, [
+            'Ketua',
+            'Ketua Umum',
+            'Wakil Ketua',
+            'Sekretaris',
+            'Sekretaris Umum',
+            'Wakil Sekretaris',
+            'Bendahara',
+            'Bendahara Umum',
+            'Wakil Bendahara',
+        ], true);
+    }
+
+    /**
+     * Memeriksa apakah user berhak menambah, mengunggah, mengubah, dan menghapus Dokumen Penting ISNU.
+     * Hak akses: Admin (Super Admin / Admin Kota / Admin) serta Ketua, Sekretaris, dan Bendahara tingkat PC.
+     */
+    public function canManageImportantDocuments(): bool
+    {
+        if ($this->isSuperAdmin() || $this->isAdminKota() || $this->role === 'admin') {
+            return true;
+        }
+
+        if (! $this->isOfficerPc()) {
+            return false;
+        }
+
+        $title = (string) $this->getOfficerPositionTitle();
+
+        return in_array($title, [
+            'Ketua',
+            'Ketua Umum',
+            'Sekretaris',
+            'Sekretaris Umum',
+            'Bendahara',
+            'Bendahara Umum',
+        ], true);
+    }
+
+    /**
      * Memeriksa apakah user adalah pengurus dengan jabatan Bendahara / Wakil Bendahara.
      */
     public function isBendahara(): bool

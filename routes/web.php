@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\CardOrderController as AdminCardOrder;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboard;
 use App\Http\Controllers\Admin\EventController as AdminEvent;
 use App\Http\Controllers\Admin\FinancialTransactionController as AdminFinance;
+use App\Http\Controllers\Admin\ImportantDocumentController as AdminImportantDocument;
 use App\Http\Controllers\Admin\LetterController as AdminLetter;
 use App\Http\Controllers\Admin\LocationController as AdminLocation;
 use App\Http\Controllers\Admin\MemberController as AdminMember;
@@ -273,6 +274,14 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::post('/letters/{id}/sign-chairman', [AdminLetter::class, 'signChairman'])->name('letters.sign-chairman');
     Route::post('/letters/{id}/reject', [AdminLetter::class, 'reject'])->name('letters.reject');
     Route::get('/letters/{id}/download-pdf', [AdminLetter::class, 'downloadPdf'])->name('letters.download-pdf');
+
+    // Arsip Dokumen Penting ISNU (MoU, PKS, Nota Kesepahaman)
+    Route::get('/dokumen-penting', [AdminImportantDocument::class, 'index'])->name('important_documents.index');
+    Route::post('/dokumen-penting', [AdminImportantDocument::class, 'store'])->name('important_documents.store');
+    Route::put('/dokumen-penting/{id}', [AdminImportantDocument::class, 'update'])->name('important_documents.update');
+    Route::delete('/dokumen-penting/{id}', [AdminImportantDocument::class, 'destroy'])->name('important_documents.destroy');
+    Route::get('/dokumen-penting/{id}/preview', [AdminImportantDocument::class, 'preview'])->name('important_documents.preview');
+    Route::get('/dokumen-penting/{id}/download', [AdminImportantDocument::class, 'download'])->name('important_documents.download');
 
     // Pengelolaan Keuangan (Uang Masuk & Uang Keluar)
     Route::get('/finances/export', [AdminFinance::class, 'export'])->name('finances.export');

@@ -488,6 +488,15 @@
             </li>
             @endif
 
+            @if(auth()->user()->canAccessImportantDocuments())
+            <li class="sidebar-header">Arsip Dokumen Penting</li>
+            <li>
+                <a href="{{ route('admin.important_documents.index') }}" class="sidebar-link {{ request()->routeIs('admin.important_documents.*') ? 'active' : '' }}" @click="sidebarOpen = false">
+                    <i class="bi bi-file-earmark-lock2-fill"></i> Dokumen Penting (MoU / PKS)
+                </a>
+            </li>
+            @endif
+
             @if(!auth()->user()->isKetuaOrSekretarisPac() && !auth()->user()->isBendaharaOfficer() && (!auth()->user()->isRestrictedOfficer() || (auth()->check() && (auth()->user()->isSuperAdmin() || auth()->user()->isAdminKota()))))
             <li class="sidebar-header">Laporan & Keamanan</li>
             @if(!auth()->user()->isRestrictedOfficer())
