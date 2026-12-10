@@ -372,6 +372,17 @@ class User extends Authenticatable
     }
 
     /**
+     * Memeriksa apakah user berhak memasukkan daftar kehadiran presensi secara manual
+     * bagi anggota/pengurus terdaftar SIKAP.
+     * Hak akses: Admin (Super Admin / Admin Kota / Admin / Admin PAC pada wilayahnya),
+     * Ketua (PC / PAC pada wilayahnya), dan Sekretaris (PC / PAC pada wilayahnya).
+     */
+    public function canAddManualEventPresence(?Event $event = null): bool
+    {
+        return $this->canPreviewEventCertificate($event);
+    }
+
+    /**
      * Memeriksa apakah user adalah Wakil Ketua atau Wakil Sekretaris.
      */
     public function isWakilPengurus(): bool

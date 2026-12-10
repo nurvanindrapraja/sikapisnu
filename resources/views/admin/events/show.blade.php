@@ -7,6 +7,7 @@
 @php
     $canManageEvent = auth()->user()->canManageEvent($event);
     $canPreviewCertificate = auth()->user()->canPreviewEventCertificate($event) && $event->certificate_enabled;
+    $canAddManualPresence = auth()->user()->canAddManualEventPresence($event);
     $isCompletedEvent = $event->status === 'completed';
     $publicReportUrl = route('event.public.show', $event->unique_code);
     $mediaLinks = is_array($event->media_links) ? $event->media_links : [];
@@ -642,7 +643,7 @@
     <div class="card-header bg-white border-0 p-3 p-md-4 pb-2 d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3">
         <div>
             <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
-                <h5 class="fw-bold text-dark m-0"><i class="bi bi-people-fill text-success me-2"></i> Daftar Kehadiran Presensi ({{ $event->presences_count }} Orang)</h5>
+                <h5 class="fw-bold text-dark m-0"><i class="bi bi-people-fill text-success me-2"></i> Daftar Kehadiran Presensi (<span id="presenceTotalCount">{{ $event->presences_count }}</span> Orang)</h5>
                 @if($event->isCertificateDownloadable())
                     <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-3 py-1 small">
                         <i class="bi bi-award-fill text-warning me-1"></i> Sertifikat PDF Siap Diunduh
@@ -660,6 +661,15 @@
             <small class="text-muted">Data anggota/pengurus yang telah melakukan presensi kehadiran beserta sertifikat PDF peserta</small>
         </div>
         <div class="d-flex flex-wrap align-items-center gap-2 flex-shrink-0">
+            @if($canAddManualPresence)
+                <button type="button"
+                        id="btnOpenManualPresenceModal"
+                        class="btn btn-sm btn-isnu-primary rounded-pill px-3 fw-semibold shadow-sm"
+                        data-bs-toggle="modal"
+                        data-bs-target="#modalManualPresence">
+                    <i class="bi bi-person-plus-fill me-1"></i> Tambah Presensi Manual
+                </button>
+            @endif
             @if($canManageEvent && ($unsyncedAttendingRsvpCount ?? 0) > 0)
                 <button type="button"
                         class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-semibold shadow-sm btn-confirm-sync-presence"
@@ -726,6 +736,15 @@
     <!-- Progress Bar Pencarian AJAX Daftar Kehadiran -->
     <div id="presenceSearchProgress" class="progress rounded-0 d-none" style="height: 4px;" role="progressbar" aria-label="Memuat data daftar kehadiran">
         <div class="progress-bar progress-bar-striped progress-bar-animated bg-success w-100"></div>
+    </div>
+
+    <!-- Banner Status Input Presensi Manual AJAX -->
+    <div id="manualPresenceStatusBanner" class="px-3 px-md-4 pt-3 d-none">
+        <div class="alert alert-success alert-dismissible fade show rounded-3 shadow-sm mb-0 small d-flex align-items-center gap-2" role="alert">
+            <i class="bi bi-check-circle-fill fs-5 flex-shrink-0"></i>
+            <span id="manualPresenceStatusText" class="flex-grow-1"></span>
+            <button type="button" class="btn-close" id="manualPresenceStatusClose" aria-label="Tutup"></button>
+        </div>
     </div>
 
     <div class="card-body p-0" id="presenceTableContainer">
@@ -1242,6 +1261,112 @@
 </div>
 @endif
 
+@if($canAddManualPresence)
+<!-- Modal Input Presensi Manual (Khusus Anggota / Pengurus Terdaftar SIKAP) -->
+<div class="modal fade" id="modalManualPresence" data-bs-backdrop="static" tabindex="-1" aria-labelledby="modalManualPresenceLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+            <div class="modal-header bg-isnu text-white border-0 py-3 px-4">
+                <h6 class="modal-title fw-bold d-flex align-items-center gap-2 m-0" id="modalManualPresenceLabel">
+                    <i class="bi bi-person-plus-fill text-warning fs-5"></i>
+                    <span>Tambah Presensi Manual (Anggota / Pengurus SIKAP)</span>
+                </h6>
+                <button type="button" id="manualPresenceCloseX" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Tutup"></button>
+            </div>
+            <div class="modal-body p-4">
+                <div id="manualPresenceErrorAlert" class="alert alert-danger rounded-3 small d-none mb-3" role="alert"></div>
+
+                <!-- Pencarian Anggota / Pengurus SIKAP berdasarkan Nama -->
+                <div class="mb-3">
+                    <label for="manualMemberSearchInput" class="form-label fw-semibold small mb-1">
+                        Cari Nama Anggota / Pengurus SIKAP
+                    </label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-light border-end-0 text-muted">
+                            <i class="bi bi-search"></i>
+                        </span>
+                        <input type="text"
+                               id="manualMemberSearchInput"
+                               class="form-control border-start-0"
+                               autocomplete="off"
+                               placeholder="Ketik nama anggota atau pengurus yang terdaftar di SIKAP..."
+                               aria-label="Cari nama anggota atau pengurus SIKAP">
+                        <button type="button" id="manualMemberSearchClear" class="btn btn-outline-secondary d-none" title="Hapus pencarian">
+                            <i class="bi bi-x-lg"></i>
+                        </button>
+                    </div>
+                    <small class="text-muted">Hanya menampilkan anggota terverifikasi dan pengurus yang terdaftar di SIKAP.</small>
+                </div>
+
+                <!-- Progress Bar Pencarian AJAX Anggota -->
+                <div id="manualMemberSearchProgress" class="progress rounded-pill mb-3 d-none" style="height: 5px;" role="progressbar" aria-label="Mencari anggota SIKAP">
+                    <div class="progress-bar progress-bar-striped progress-bar-animated bg-success w-100"></div>
+                </div>
+
+                <!-- Daftar Anggota Terpilih -->
+                <div id="manualSelectedWrap" class="mb-3 d-none">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <small class="fw-bold text-success">
+                            <i class="bi bi-check2-square me-1"></i> Peserta Terpilih (<span id="manualSelectedCount">0</span>)
+                        </small>
+                        <button type="button" id="manualClearSelectedBtn" class="btn btn-link btn-sm text-danger p-0 text-decoration-none small">
+                            Hapus semua pilihan
+                        </button>
+                    </div>
+                    <div id="manualSelectedChips" class="d-flex flex-wrap gap-2 p-2 bg-success-subtle bg-opacity-50 border border-success-subtle rounded-3"></div>
+                </div>
+
+                <!-- Hasil Pencarian Anggota / Pengurus -->
+                <div class="border rounded-4 overflow-hidden mb-3" style="max-height: 280px; overflow-y: auto;">
+                    <div id="manualMemberResults" class="list-group list-group-flush">
+                        <div class="p-4 text-center text-muted small">
+                            <i class="bi bi-people fs-3 d-block mb-1 text-secondary"></i>
+                            Memuat daftar anggota &amp; pengurus SIKAP...
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Catatan Opsional -->
+                <div class="mb-2">
+                    <label for="manualPresenceNotes" class="form-label fw-semibold small mb-1">
+                        Catatan <span class="text-muted fw-normal">(Opsional)</span>
+                    </label>
+                    <input type="text"
+                           id="manualPresenceNotes"
+                           class="form-control form-control-sm"
+                           maxlength="255"
+                           placeholder="Contoh: Hadir langsung / panitia kegiatan">
+                </div>
+
+                <!-- Progress Bar + Spinner Proses Simpan Presensi Manual -->
+                <div id="manualSaveProgressWrap" class="mt-3 p-3 rounded-4 border border-success-subtle bg-success-subtle bg-opacity-50 d-none">
+                    <div class="d-flex align-items-center gap-2 mb-2">
+                        <span class="spinner-border spinner-border-sm text-success" role="status" aria-hidden="true"></span>
+                        <span class="small fw-semibold text-dark" id="manualSaveStatusText">Menyimpan kehadiran presensi &amp; menerbitkan sertifikat...</span>
+                    </div>
+                    <div class="progress rounded-pill" style="height: 8px;">
+                        <div class="progress-bar progress-bar-striped progress-bar-animated bg-success w-100" role="progressbar" aria-valuenow="100" aria-valuemin="0" aria-valuemax="100"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer bg-light border-0 px-4 py-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <small class="text-muted">
+                    <i class="bi bi-award-fill text-warning me-1"></i>
+                    Nomor sertifikat otomatis diterbitkan jika fitur sertifikat aktif.
+                </small>
+                <div class="d-flex gap-2">
+                    <button type="button" id="manualPresenceCancelBtn" class="btn btn-sm btn-secondary rounded-pill px-3" data-bs-dismiss="modal">Batal</button>
+                    <button type="button" id="manualPresenceSubmitBtn" class="btn btn-sm btn-isnu-primary rounded-pill px-4 fw-bold shadow-sm" disabled>
+                        <i class="bi bi-check-circle-fill me-1"></i>
+                        <span id="manualPresenceSubmitLabel">Simpan Presensi</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+@endif
+
 @if($event->isCertificateDownloadable())
 <!-- Modal Preview Sertifikat Peserta (PDF) -->
 <div class="modal fade" id="modalPreviewParticipantCertificate" tabindex="-1" aria-labelledby="modalPreviewParticipantCertificateLabel" aria-hidden="true">
@@ -1299,6 +1424,294 @@
 @push('scripts')
 <script>
     document.addEventListener('DOMContentLoaded', function () {
+        // Input Presensi Manual via AJAX (Admin, Ketua, Sekretaris)
+        const manualModalEl = document.getElementById('modalManualPresence');
+        const manualSearchInput = document.getElementById('manualMemberSearchInput');
+        const manualSearchClear = document.getElementById('manualMemberSearchClear');
+        const manualSearchProgress = document.getElementById('manualMemberSearchProgress');
+        const manualResultsEl = document.getElementById('manualMemberResults');
+        const manualSelectedWrap = document.getElementById('manualSelectedWrap');
+        const manualSelectedCount = document.getElementById('manualSelectedCount');
+        const manualSelectedChips = document.getElementById('manualSelectedChips');
+        const manualClearSelectedBtn = document.getElementById('manualClearSelectedBtn');
+        const manualNotesInput = document.getElementById('manualPresenceNotes');
+        const manualErrorAlert = document.getElementById('manualPresenceErrorAlert');
+        const manualSaveProgressWrap = document.getElementById('manualSaveProgressWrap');
+        const manualSubmitBtn = document.getElementById('manualPresenceSubmitBtn');
+        const manualCancelBtn = document.getElementById('manualPresenceCancelBtn');
+        const manualCloseX = document.getElementById('manualPresenceCloseX');
+        const manualBanner = document.getElementById('manualPresenceStatusBanner');
+        const manualBannerText = document.getElementById('manualPresenceStatusText');
+        const manualBannerClose = document.getElementById('manualPresenceStatusClose');
+
+        if (manualBannerClose && manualBanner) {
+            manualBannerClose.addEventListener('click', function () {
+                manualBanner.classList.add('d-none');
+            });
+        }
+
+        if (manualModalEl && manualSearchInput && manualResultsEl) {
+            const manualModal = bootstrap.Modal.getOrCreateInstance(manualModalEl);
+            const searchMembersUrl = @json(route('admin.events.presences.search_members', $event->id));
+            const storeManualUrl = @json(route('admin.events.presences.manual_store', $event->id));
+            const csrfToken = @json(csrf_token());
+
+            const selectedMembers = new Map();
+            let manualSearchTimer = null;
+            let manualSearchController = null;
+            let lastLoadedMembers = [];
+            let isSavingManual = false;
+
+            function escapeHtml(str) {
+                const div = document.createElement('div');
+                div.textContent = str == null ? '' : String(str);
+                return div.innerHTML;
+            }
+
+            function renderSelectedChips() {
+                const count = selectedMembers.size;
+                if (manualSelectedCount) manualSelectedCount.textContent = String(count);
+                if (manualSelectedWrap) manualSelectedWrap.classList.toggle('d-none', count === 0);
+
+                if (manualSelectedChips) {
+                    manualSelectedChips.innerHTML = '';
+                    selectedMembers.forEach(function (member, id) {
+                        const chip = document.createElement('span');
+                        chip.className = 'badge bg-success text-white rounded-pill px-3 py-2 d-inline-flex align-items-center gap-2';
+                        chip.innerHTML = '<span>' + escapeHtml(member.full_name) + '</span>'
+                            + '<button type="button" class="btn-close btn-close-white" style="font-size: 0.55rem;" data-remove-member-id="' + id + '" aria-label="Hapus"></button>';
+                        manualSelectedChips.appendChild(chip);
+                    });
+                }
+
+                if (manualSubmitBtn && !isSavingManual) {
+                    manualSubmitBtn.disabled = count === 0;
+                    manualSubmitBtn.innerHTML = count > 0
+                        ? '<i class="bi bi-check-circle-fill me-1"></i> Simpan Presensi (' + count + ')'
+                        : '<i class="bi bi-check-circle-fill me-1"></i> Simpan Presensi';
+                }
+            }
+
+            function renderMemberResults(members) {
+                lastLoadedMembers = members;
+                if (!members || members.length === 0) {
+                    manualResultsEl.innerHTML = '<div class="p-4 text-center text-muted small">'
+                        + '<i class="bi bi-person-x fs-3 d-block mb-1 text-secondary"></i>'
+                        + 'Tidak ditemukan anggota/pengurus SIKAP yang cocok.'
+                        + '</div>';
+                    return;
+                }
+
+                manualResultsEl.innerHTML = members.map(function (m) {
+                    const isSelected = selectedMembers.has(m.id);
+                    const roleBadge = m.is_pengurus
+                        ? '<span class="badge bg-warning-subtle text-dark border border-warning-subtle rounded-pill px-2 py-1">'
+                            + escapeHtml(m.position_title || 'Pengurus') + '</span>'
+                        : '<span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2 py-1">Anggota SIKAP</span>';
+
+                    const rightControl = m.already_present
+                        ? '<span class="badge bg-secondary-subtle text-secondary border rounded-pill px-3 py-1 flex-shrink-0"><i class="bi bi-check-circle-fill me-1"></i> Sudah Hadir</span>'
+                        : '<button type="button" class="btn btn-sm ' + (isSelected ? 'btn-success' : 'btn-outline-success') + ' rounded-pill px-3 flex-shrink-0 btn-toggle-manual-member" data-member-id="' + m.id + '">'
+                            + (isSelected ? '<i class="bi bi-check-lg me-1"></i> Dipilih' : '<i class="bi bi-plus-lg me-1"></i> Pilih')
+                            + '</button>';
+
+                    return '<div class="list-group-item d-flex align-items-center justify-content-between gap-2 py-2 px-3 ' + (m.already_present ? 'bg-light opacity-75' : '') + '">'
+                        + '<div class="min-w-0">'
+                        + '<div class="d-flex flex-wrap align-items-center gap-2">'
+                        + '<strong class="text-dark small text-break">' + escapeHtml(m.full_name) + '</strong>'
+                        + roleBadge
+                        + '</div>'
+                        + '<div class="text-muted" style="font-size: 0.78rem;">'
+                        + '<code>' + escapeHtml(m.member_number) + '</code> &bull; ' + escapeHtml(m.institution)
+                        + '</div>'
+                        + '</div>'
+                        + rightControl
+                        + '</div>';
+                }).join('');
+            }
+
+            async function fetchManualMembers() {
+                const q = manualSearchInput.value.trim();
+                if (manualSearchClear) {
+                    manualSearchClear.classList.toggle('d-none', q.length === 0);
+                }
+
+                if (manualSearchController) {
+                    manualSearchController.abort();
+                }
+                manualSearchController = new AbortController();
+
+                const url = new URL(searchMembersUrl, window.location.origin);
+                if (q !== '') {
+                    url.searchParams.set('q', q);
+                }
+
+                if (manualSearchProgress) manualSearchProgress.classList.remove('d-none');
+
+                try {
+                    const resp = await fetch(url.toString(), {
+                        headers: {
+                            'X-Requested-With': 'XMLHttpRequest',
+                            'Accept': 'application/json',
+                        },
+                        signal: manualSearchController.signal,
+                    });
+                    const data = await resp.json();
+                    if (!resp.ok || !data.success) {
+                        throw new Error(data.message || 'Gagal memuat daftar anggota SIKAP.');
+                    }
+                    renderMemberResults(data.members || []);
+                } catch (err) {
+                    if (err.name === 'AbortError') {
+                        return;
+                    }
+                    manualResultsEl.innerHTML = '<div class="p-4 text-center text-danger small">' + escapeHtml(err.message || 'Gagal memuat data.') + '</div>';
+                } finally {
+                    if (manualSearchController && !manualSearchController.signal.aborted) {
+                        if (manualSearchProgress) manualSearchProgress.classList.add('d-none');
+                    }
+                }
+            }
+
+            function setManualSavingState(saving) {
+                isSavingManual = saving;
+                if (manualSaveProgressWrap) manualSaveProgressWrap.classList.toggle('d-none', !saving);
+                if (manualSearchInput) manualSearchInput.disabled = saving;
+                if (manualNotesInput) manualNotesInput.disabled = saving;
+                if (manualCancelBtn) manualCancelBtn.disabled = saving;
+                if (manualCloseX) manualCloseX.disabled = saving;
+                if (manualClearSelectedBtn) manualClearSelectedBtn.disabled = saving;
+
+                if (manualSubmitBtn) {
+                    manualSubmitBtn.disabled = saving || selectedMembers.size === 0;
+                    if (saving) {
+                        manualSubmitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span> Menyimpan...';
+                    } else {
+                        renderSelectedChips();
+                    }
+                }
+            }
+
+            manualModalEl.addEventListener('show.bs.modal', function () {
+                selectedMembers.clear();
+                manualSearchInput.value = '';
+                if (manualNotesInput) manualNotesInput.value = '';
+                if (manualErrorAlert) manualErrorAlert.classList.add('d-none');
+                setManualSavingState(false);
+                renderSelectedChips();
+                fetchManualMembers();
+            });
+
+            manualSearchInput.addEventListener('input', function () {
+                if (manualSearchTimer) clearTimeout(manualSearchTimer);
+                if (manualSearchProgress) manualSearchProgress.classList.remove('d-none');
+                manualSearchTimer = setTimeout(fetchManualMembers, 280);
+            });
+
+            if (manualSearchClear) {
+                manualSearchClear.addEventListener('click', function () {
+                    manualSearchInput.value = '';
+                    manualSearchInput.focus();
+                    fetchManualMembers();
+                });
+            }
+
+            manualResultsEl.addEventListener('click', function (e) {
+                if (isSavingManual) return;
+                const btn = e.target.closest('.btn-toggle-manual-member');
+                if (!btn) return;
+                const id = Number(btn.getAttribute('data-member-id'));
+                const found = lastLoadedMembers.find((m) => m.id === id);
+                if (!found || found.already_present) return;
+
+                if (selectedMembers.has(id)) {
+                    selectedMembers.delete(id);
+                } else {
+                    selectedMembers.set(id, found);
+                }
+                renderSelectedChips();
+                renderMemberResults(lastLoadedMembers);
+            });
+
+            if (manualSelectedChips) {
+                manualSelectedChips.addEventListener('click', function (e) {
+                    if (isSavingManual) return;
+                    const removeBtn = e.target.closest('[data-remove-member-id]');
+                    if (!removeBtn) return;
+                    const id = Number(removeBtn.getAttribute('data-remove-member-id'));
+                    selectedMembers.delete(id);
+                    renderSelectedChips();
+                    renderMemberResults(lastLoadedMembers);
+                });
+            }
+
+            if (manualClearSelectedBtn) {
+                manualClearSelectedBtn.addEventListener('click', function () {
+                    if (isSavingManual) return;
+                    selectedMembers.clear();
+                    renderSelectedChips();
+                    renderMemberResults(lastLoadedMembers);
+                });
+            }
+
+            if (manualSubmitBtn) {
+                manualSubmitBtn.addEventListener('click', async function () {
+                    if (isSavingManual || selectedMembers.size === 0) return;
+                    if (manualErrorAlert) manualErrorAlert.classList.add('d-none');
+                    setManualSavingState(true);
+
+                    try {
+                        const resp = await fetch(storeManualUrl, {
+                            method: 'POST',
+                            headers: {
+                                'X-Requested-With': 'XMLHttpRequest',
+                                'Accept': 'application/json',
+                                'Content-Type': 'application/json',
+                                'X-CSRF-TOKEN': csrfToken,
+                            },
+                            body: JSON.stringify({
+                                member_ids: Array.from(selectedMembers.keys()),
+                                notes: manualNotesInput ? manualNotesInput.value.trim() : '',
+                            }),
+                        });
+
+                        const data = await resp.json();
+                        if (!resp.ok || !data.success) {
+                            let errMsg = data.message || 'Gagal menyimpan presensi manual.';
+                            if (data.errors) {
+                                const first = Object.values(data.errors).flat();
+                                if (first.length > 0) errMsg = first.join(' ');
+                            }
+                            throw new Error(errMsg);
+                        }
+
+                        const pContainer = document.getElementById('presenceTableContainer');
+                        if (data.table_html && pContainer) {
+                            pContainer.innerHTML = data.table_html;
+                        }
+                        const pCountEl = document.getElementById('presenceTotalCount');
+                        if (pCountEl && typeof data.total_presences !== 'undefined') {
+                            pCountEl.textContent = String(data.total_presences);
+                        }
+
+                        setManualSavingState(false);
+                        manualModal.hide();
+
+                        if (manualBanner && manualBannerText) {
+                            manualBannerText.textContent = data.message || 'Presensi manual berhasil ditambahkan.';
+                            manualBanner.classList.remove('d-none');
+                        }
+                    } catch (err) {
+                        setManualSavingState(false);
+                        if (manualErrorAlert) {
+                            manualErrorAlert.textContent = err.message || 'Terjadi kesalahan saat menyimpan presensi.';
+                            manualErrorAlert.classList.remove('d-none');
+                        }
+                    }
+                });
+            }
+        }
+
         // Preview Modal Sertifikat Peserta (delegasi klik agar tetap aktif setelah AJAX search/sort/pagination)
         const pCertModalEl = document.getElementById('modalPreviewParticipantCertificate');
         const pCertIframe = document.getElementById('participantCertIframe');

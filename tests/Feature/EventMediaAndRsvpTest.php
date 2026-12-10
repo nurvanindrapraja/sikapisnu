@@ -702,6 +702,142 @@ class EventMediaAndRsvpTest extends TestCase
         $this->assertEquals(3, EventPresence::where('event_id', $event->id)->count());
     }
 
+    public function test_admin_ketua_and_sekretaris_can_add_manual_presence_for_registered_sikap_members_via_ajax(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin', 'name' => 'Admin SIKAP']);
+        $ketuaPc = $this->createOfficerUser('Ketua');
+        $sekretarisPc = $this->createOfficerUser('Sekretaris');
+        $bendaharaPc = $this->createOfficerUser('Bendahara');
+
+        $sectionPc = Section::create(['level' => 'PC ISNU', 'name' => 'Seksi Organisasi']);
+        $event = Event::create([
+            'title' => 'Rapat Koordinasi Pengurus PC ISNU',
+            'unique_code' => 'evt-manual-pres-01',
+            'section_id' => $sectionPc->id,
+            'location' => 'Kantor PCNU Surabaya',
+            'method' => 'luring',
+            'event_date' => now()->format('Y-m-d'),
+            'start_time' => '09:00',
+            'end_time' => '12:00',
+            'presence_start_at' => now()->subHour(),
+            'presence_end_at' => now()->addHours(2),
+            'certificate_enabled' => true,
+            'status' => 'completed',
+            'created_by' => $admin->id,
+        ]);
+
+        // Buat anggota terverifikasi, pengurus, dan calon (belum terdaftar/terverifikasi)
+        $verifiedUser = $this->createMemberUser('Ahmad Anggota Terverifikasi', '081211110001');
+        $verifiedMember = $verifiedUser->member;
+
+        $pengurusMember = $ketuaPc->member;
+        $pengurusMember->update(['full_name' => 'Dr. Ketua Pengurus SIKAP']);
+
+        $pendingUser = User::factory()->create(['role' => 'member']);
+        $pendingMember = Member::create([
+            'user_id' => $pendingUser->id,
+            'member_number' => null,
+            'nik' => '3578000011112222',
+            'full_name' => 'Ahmad Belum Terverifikasi',
+            'birth_place' => 'Surabaya',
+            'birth_date' => '1992-01-01',
+            'gender' => 'L',
+            'address' => 'Jl. Bubutan No. 2',
+            'kelurahan' => 'Bubutan',
+            'kecamatan' => 'Bubutan',
+            'city' => 'Kota Surabaya',
+            'occupation' => 'Guru',
+            'phone' => '081211110099',
+            'email' => $pendingUser->email,
+            'membership_status' => 'menunggu_verifikasi',
+        ]);
+
+        // Admin, Ketua, dan Sekretaris melihat tombol Tambah Presensi Manual
+        foreach ([$admin, $ketuaPc, $sekretarisPc] as $allowed) {
+            $this->actingAs($allowed)
+                ->get(route('admin.events.show', $event->id))
+                ->assertStatus(200)
+                ->assertSee('Tambah Presensi Manual')
+                ->assertSee('modalManualPresence')
+                ->assertSee('manualSaveProgressWrap');
+        }
+
+        // Bendahara tidak melihat tombol & ditolak (403) pada endpoint search & store manual
+        $this->actingAs($bendaharaPc)
+            ->get(route('admin.events.show', $event->id))
+            ->assertStatus(200)
+            ->assertDontSee('Tambah Presensi Manual');
+
+        $this->actingAs($bendaharaPc)
+            ->getJson(route('admin.events.presences.search_members', ['id' => $event->id, 'q' => 'Ahmad']))
+            ->assertStatus(403);
+
+        $this->actingAs($bendaharaPc)
+            ->postJson(route('admin.events.presences.manual_store', $event->id), [
+                'member_ids' => [$verifiedMember->id],
+            ])
+            ->assertStatus(403);
+
+        // Pencarian AJAX berdasarkan nama hanya mengembalikan anggota terverifikasi/pengurus SIKAP (bukan menunggu_verifikasi)
+        $searchResp = $this->actingAs($sekretarisPc)
+            ->getJson(route('admin.events.presences.search_members', ['id' => $event->id, 'q' => 'Ahmad']), [
+                'X-Requested-With' => 'XMLHttpRequest',
+            ]);
+        $searchResp->assertStatus(200)
+            ->assertJson(['success' => true])
+            ->assertJsonFragment(['full_name' => 'Ahmad Anggota Terverifikasi', 'already_present' => false])
+            ->assertJsonMissing(['full_name' => 'Ahmad Belum Terverifikasi']);
+
+        // Gagal (422) jika mencoba memasukkan member yang belum terverifikasi
+        $this->actingAs($sekretarisPc)
+            ->postJson(route('admin.events.presences.manual_store', $event->id), [
+                'member_ids' => [$pendingMember->id],
+            ], ['X-Requested-With' => 'XMLHttpRequest'])
+            ->assertStatus(422);
+
+        // Tambah presensi manual via AJAX untuk anggota terverifikasi & pengurus sekaligus
+        $storeResp = $this->actingAs($ketuaPc)
+            ->postJson(route('admin.events.presences.manual_store', $event->id), [
+                'member_ids' => [$verifiedMember->id, $pengurusMember->id],
+                'notes' => 'Hadir langsung di ruangan',
+            ], ['X-Requested-With' => 'XMLHttpRequest']);
+
+        $storeResp->assertStatus(201)
+            ->assertJson([
+                'success' => true,
+                'added_count' => 2,
+                'skipped_count' => 0,
+                'total_presences' => 2,
+            ])
+            ->assertJsonStructure(['table_html', 'message']);
+
+        $presence = EventPresence::where('event_id', $event->id)
+            ->where('member_id', $verifiedMember->id)
+            ->firstOrFail();
+        $this->assertNotEmpty($presence->certificate_number);
+        $this->assertNotEmpty($presence->certificate_token);
+        $this->assertStringContainsString('Hadir langsung di ruangan', (string) $presence->notes);
+
+        // Pencarian ulang menandai peserta yang sudah masuk sebagai already_present = true
+        $this->actingAs($admin)
+            ->getJson(route('admin.events.presences.search_members', ['id' => $event->id, 'q' => 'Ahmad']))
+            ->assertStatus(200)
+            ->assertJsonFragment(['full_name' => 'Ahmad Anggota Terverifikasi', 'already_present' => true]);
+
+        // Submit ulang peserta yang sama tidak membuat duplikat
+        $this->actingAs($admin)
+            ->postJson(route('admin.events.presences.manual_store', $event->id), [
+                'member_ids' => [$verifiedMember->id],
+            ], ['X-Requested-With' => 'XMLHttpRequest'])
+            ->assertStatus(200)
+            ->assertJson([
+                'success' => true,
+                'added_count' => 0,
+                'skipped_count' => 1,
+                'total_presences' => 2,
+            ]);
+    }
+
     protected function createMemberUser(string $fullName, string $phone): User
     {
         $user = User::factory()->create([

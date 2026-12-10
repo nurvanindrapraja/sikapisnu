@@ -1153,6 +1153,202 @@ class EventController extends Controller
         return back()->with('success', "Peserta '{$rsvp->name}' berhasil dimasukkan ke daftar presensi{$certNote}");
     }
 
+    public function searchMembersForPresence(Request $request, int $id)
+    {
+        $event = Event::with(['section.pac', 'workgroup.pac', 'program.section.pac', 'program.workgroup.pac'])->findOrFail($id);
+
+        if (! auth()->user()->canAddManualEventPresence($event)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Hanya Admin, Ketua, dan Sekretaris yang dapat memasukkan presensi manual.',
+            ], 403);
+        }
+
+        $q = trim((string) $request->query('q', ''));
+        $lookup = $this->buildPresenceLookupSets($event);
+
+        $membersQuery = Member::with(['activePosition.pac', 'pac', 'mwc'])
+            ->where(function ($sub) {
+                $sub->whereIn('membership_status', ['terverifikasi', 'pengurus'])
+                    ->orWhereHas('activePosition');
+            });
+
+        if ($q !== '') {
+            $membersQuery->where('full_name', 'like', "%{$q}%");
+        }
+
+        $members = $membersQuery
+            ->orderBy('full_name')
+            ->limit(25)
+            ->get()
+            ->map(function (Member $member) use ($lookup) {
+                $phoneKey = $this->normalizePhoneForMatch($member->phone);
+                $nikKey = strtolower(trim((string) ($member->member_number ?: $member->nik)));
+                $alreadyPresent = isset($lookup['member_ids'][(int) $member->id])
+                    || ($member->user_id && isset($lookup['user_ids'][(int) $member->user_id]))
+                    || ($phoneKey !== '' && isset($lookup['phones'][$phoneKey]))
+                    || ($nikKey !== '' && isset($lookup['niks'][$nikKey]));
+
+                $institution = $member->pac?->display_name
+                    ?? $member->activePosition?->pac?->display_name
+                    ?? $member->mwc?->name
+                    ?? 'PC ISNU Kota Surabaya';
+
+                return [
+                    'id' => $member->id,
+                    'full_name' => $member->full_name,
+                    'member_number' => $member->member_number ?: '-',
+                    'phone' => $member->phone ?: '-',
+                    'institution' => $institution,
+                    'position_title' => $member->activePosition?->position_title,
+                    'membership_status' => $member->membership_status,
+                    'is_pengurus' => $member->membership_status === 'pengurus' || $member->activePosition !== null,
+                    'already_present' => $alreadyPresent,
+                ];
+            })
+            ->values();
+
+        return response()->json([
+            'success' => true,
+            'members' => $members,
+        ]);
+    }
+
+    public function storeManualPresence(Request $request, int $id, EventCertificateService $certificateService)
+    {
+        $event = Event::with(['section.pac', 'workgroup.pac', 'program.section.pac', 'program.workgroup.pac'])->findOrFail($id);
+
+        if (! auth()->user()->canAddManualEventPresence($event)) {
+            if ($request->ajax() || $request->wantsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Hanya Admin, Ketua, dan Sekretaris yang dapat memasukkan presensi manual.',
+                ], 403);
+            }
+            abort(403, 'Hanya Admin, Ketua, dan Sekretaris yang dapat memasukkan presensi manual.');
+        }
+
+        $validated = $request->validate([
+            'member_ids' => 'required|array|min:1',
+            'member_ids.*' => 'required|integer|exists:members,id',
+            'notes' => 'nullable|string|max:255',
+        ], [
+            'member_ids.required' => 'Pilih minimal satu anggota atau pengurus SIKAP terlebih dahulu.',
+            'member_ids.min' => 'Pilih minimal satu anggota atau pengurus SIKAP terlebih dahulu.',
+        ]);
+
+        $memberIds = array_values(array_unique(array_map('intval', $validated['member_ids'])));
+
+        $members = Member::with(['user', 'pac', 'mwc', 'activePosition.pac'])
+            ->whereIn('id', $memberIds)
+            ->where(function ($sub) {
+                $sub->whereIn('membership_status', ['terverifikasi', 'pengurus'])
+                    ->orWhereHas('activePosition');
+            })
+            ->get();
+
+        if ($members->isEmpty()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Peserta yang dipilih bukan anggota/pengurus terverifikasi di SIKAP.',
+            ], 422);
+        }
+
+        $lookup = $this->buildPresenceLookupSets($event);
+        $actorName = auth()->user()->name;
+        $customNote = trim((string) ($validated['notes'] ?? ''));
+        $noteSuffix = "Input Manual oleh {$actorName}";
+        $finalNote = $customNote !== '' ? "{$customNote} ({$noteSuffix})" : $noteSuffix;
+
+        $addedCount = 0;
+        $skippedCount = 0;
+        $addedNames = [];
+
+        foreach ($members as $member) {
+            $phoneKey = $this->normalizePhoneForMatch($member->phone ?: $member->user?->phone);
+            $nikKey = strtolower(trim((string) ($member->member_number ?: $member->nik)));
+            $alreadyPresent = isset($lookup['member_ids'][(int) $member->id])
+                || ($member->user_id && isset($lookup['user_ids'][(int) $member->user_id]))
+                || ($phoneKey !== '' && isset($lookup['phones'][$phoneKey]))
+                || ($nikKey !== '' && isset($lookup['niks'][$nikKey]));
+
+            if ($alreadyPresent) {
+                $skippedCount++;
+
+                continue;
+            }
+
+            $institution = $member->pac?->display_name
+                ?? $member->activePosition?->pac?->display_name
+                ?? $member->mwc?->name
+                ?? 'PC ISNU Kota Surabaya';
+
+            $presence = EventPresence::create([
+                'event_id' => $event->id,
+                'member_id' => $member->id,
+                'user_id' => $member->user_id,
+                'name' => $member->full_name,
+                'nik_or_member_number' => $member->member_number ?: $member->nik,
+                'phone' => $member->phone ?: $member->user?->phone,
+                'institution_or_pac' => $institution,
+                'notes' => $finalNote,
+                'attended_at' => now(),
+                'ip_address' => $request->ip(),
+            ]);
+
+            if ($event->certificate_enabled) {
+                $presence = $certificateService->issueCertificate($presence);
+            }
+
+            $this->addPresenceToLookupSets($presence, $lookup);
+            $addedCount++;
+            $addedNames[] = $member->full_name;
+        }
+
+        if ($addedCount > 0) {
+            AuditLog::record(
+                auth()->id(),
+                'Input Presensi Manual',
+                "Memasukkan {$addedCount} anggota/pengurus SIKAP secara manual ke presensi kegiatan '{$event->title}': ".implode(', ', array_slice($addedNames, 0, 5))
+            );
+        }
+
+        $presenceSearch = trim((string) $request->query('presence_search', ''));
+        $allowedPresenceSorts = ['name', 'nik_or_member_number', 'phone', 'institution_or_pac', 'attended_at', 'certificate_number'];
+        [$presenceSort, $presenceDir] = $this->resolveSort($request, 'presence_sort', 'presence_dir', $allowedPresenceSorts, 'attended_at', 'desc');
+
+        $presences = $this->buildPresencesQuery($event, $presenceSearch, $presenceSort, $presenceDir)
+            ->paginate(20)
+            ->appends($request->except(['ajax_section', '_t']));
+
+        $tableHtml = view('admin.events.partials.presence_table', compact(
+            'event',
+            'presences',
+            'presenceSearch',
+            'presenceSort',
+            'presenceDir'
+        ))->render();
+
+        $totalPresences = $event->presences()->count();
+
+        if ($addedCount > 0) {
+            $certNote = $event->certificate_enabled ? ' Nomor sertifikat otomatis telah diterbitkan.' : '';
+            $skipNote = $skippedCount > 0 ? " ({$skippedCount} peserta dilewati karena sudah tercatat)." : '';
+            $message = "{$addedCount} anggota/pengurus SIKAP berhasil ditambahkan ke daftar presensi.{$certNote}{$skipNote}";
+        } else {
+            $message = 'Seluruh anggota/pengurus yang dipilih sudah tercatat pada daftar presensi.';
+        }
+
+        return response()->json([
+            'success' => true,
+            'added_count' => $addedCount,
+            'skipped_count' => $skippedCount,
+            'total_presences' => $totalPresences,
+            'message' => $message,
+            'table_html' => $tableHtml,
+        ], $addedCount > 0 ? 201 : 200);
+    }
+
     public function exportRsvpsPdf(Request $request, int $id)
     {
         $event = Event::with(['section.pac', 'workgroup.pac', 'program.section.pac', 'program.workgroup.pac'])->findOrFail($id);

@@ -245,6 +245,8 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::get('/events/{id}/rsvps/export-pdf', [AdminEvent::class, 'exportRsvpsPdf'])->name('events.rsvps.export_pdf');
     Route::post('/events/{id}/rsvps/sync-presences', [AdminEvent::class, 'syncRsvpsToPresences'])->name('events.rsvps.sync_presences');
     Route::post('/events/{id}/rsvps/{rsvpId}/sync-presence', [AdminEvent::class, 'syncSingleRsvpToPresence'])->name('events.rsvps.sync_single_presence');
+    Route::get('/events/{id}/presences/search-members', [AdminEvent::class, 'searchMembersForPresence'])->name('events.presences.search_members');
+    Route::post('/events/{id}/presences/manual', [AdminEvent::class, 'storeManualPresence'])->name('events.presences.manual_store');
     Route::get('/events/{id}/presences/export-pdf', [AdminEvent::class, 'exportPresencesPdf'])->name('events.presences.export_pdf');
     Route::delete('/events/{id}', [AdminEvent::class, 'destroy'])->name('events.destroy');
 
