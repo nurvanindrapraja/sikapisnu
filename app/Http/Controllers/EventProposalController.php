@@ -200,6 +200,8 @@ class EventProposalController extends Controller
                 $q->where('title', 'like', "%{$search}%")
                     ->orWhere('objective', 'like', "%{$search}%")
                     ->orWhere('description', 'like', "%{$search}%")
+                    ->orWhere('planned_location', 'like', "%{$search}%")
+                    ->orWhere('collaborating_parties', 'like', "%{$search}%")
                     ->orWhere('proposer_name', 'like', "%{$search}%")
                     ->orWhere('proposer_origin', 'like', "%{$search}%")
                     ->orWhere('category_label', 'like', "%{$search}%");
@@ -270,6 +272,56 @@ class EventProposalController extends Controller
     }
 
     /**
+     * Membersihkan HTML deskripsi kegiatan dari tag/atribut berbahaya sambil mempertahankan format kaya (TinyMCE).
+     */
+    protected function sanitizeDescriptionHtml(?string $html): ?string
+    {
+        if ($html === null) {
+            return null;
+        }
+
+        $trimmed = trim($html);
+        if ($trimmed === '') {
+            return null;
+        }
+
+        $clean = preg_replace('#<(script|style|iframe|object|embed)\b[^>]*>.*?</\1>#is', '', $trimmed) ?? $trimmed;
+
+        $allowedTags = '<p><br><strong><b><em><i><u><s><ul><ol><li><h1><h2><h3><h4><h5><h6><blockquote><table><thead><tbody><tfoot><tr><th><td><a><span><div><hr><sub><sup>';
+        $clean = strip_tags($clean, $allowedTags);
+
+        $clean = preg_replace('/\s+on[a-z]+\s*=\s*("[^"]*"|\'[^\']*\'|[^\s>]+)/i', '', $clean) ?? $clean;
+        $clean = preg_replace('/(href|src)\s*=\s*(["\'])\s*(?:javascript|vbscript|data\s*:\s*text\/html):.*?\2/i', '$1=$2#$2', $clean) ?? $clean;
+
+        $plainText = trim(str_replace("\xc2\xa0", ' ', html_entity_decode(strip_tags($clean), ENT_QUOTES, 'UTF-8')));
+        if ($plainText === '' && stripos($clean, '<table') === false) {
+            return null;
+        }
+
+        return trim($clean);
+    }
+
+    /**
+     * Mengubah deskripsi HTML menjadi teks polos yang rapi saat disalin ke kegiatan resmi ISNU.
+     */
+    protected function htmlToReadablePlainText(?string $html): string
+    {
+        if ($html === null || trim($html) === '') {
+            return '';
+        }
+
+        $text = preg_replace('/<\s*br\s*\/?>/i', "\n", $html) ?? $html;
+        $text = preg_replace('/<\s*li[^>]*>/i', '- ', $text) ?? $text;
+        $text = preg_replace('/<\/\s*(p|div|li|h[1-6]|tr|blockquote)\s*>/i', "\n", $text) ?? $text;
+        $text = strip_tags($text);
+        $text = html_entity_decode($text, ENT_QUOTES, 'UTF-8');
+        $text = str_replace("\xc2\xa0", ' ', $text);
+        $text = preg_replace("/\n{3,}/", "\n\n", $text) ?? $text;
+
+        return trim($text);
+    }
+
+    /**
      * Menyimpan usulan kegiatan baru dari anggota atau pengurus ISNU.
      */
     public function store(Request $request): JsonResponse
@@ -279,17 +331,31 @@ class EventProposalController extends Controller
         $validated = $request->validate([
             'title' => ['required', 'string', 'max:255'],
             'objective' => ['required', 'string', 'max:2000'],
-            'description' => ['required', 'string', 'max:10000'],
+            'description' => ['required', 'string', 'max:30000'],
             'planned_date' => ['nullable', 'date'],
             'planned_schedule' => ['required', 'string', 'max:255'],
+            'planned_location' => ['required', 'string', 'max:255'],
+            'collaborating_parties' => ['nullable', 'string', 'max:2000'],
             'owner_key' => ['required', 'string', 'max:100'],
         ], [
             'title.required' => 'Judul kegiatan wajib diisi.',
             'objective.required' => 'Tujuan kegiatan wajib diisi.',
             'description.required' => 'Deskripsi kegiatan wajib diisi.',
             'planned_schedule.required' => 'Rencana pelaksanaan wajib diisi.',
+            'planned_location.required' => 'Rencana tempat pelaksanaan wajib diisi.',
             'owner_key.required' => 'Kategori seksi / bidang pengampu wajib dipilih.',
         ]);
+
+        $sanitizedDescription = $this->sanitizeDescriptionHtml($validated['description']);
+        if ($sanitizedDescription === null) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Deskripsi kegiatan wajib diisi.',
+                'errors' => [
+                    'description' => ['Deskripsi kegiatan wajib diisi.'],
+                ],
+            ], 422);
+        }
 
         $ownerData = $this->resolveCategoryOwner($validated['owner_key']);
         $user = auth()->user();
@@ -298,9 +364,11 @@ class EventProposalController extends Controller
         $proposal = EventProposal::create(array_merge([
             'title' => trim($validated['title']),
             'objective' => trim($validated['objective']),
-            'description' => trim($validated['description']),
+            'description' => $sanitizedDescription,
             'planned_date' => $validated['planned_date'] ?? null,
             'planned_schedule' => trim($validated['planned_schedule']),
+            'planned_location' => trim($validated['planned_location']),
+            'collaborating_parties' => ! empty($validated['collaborating_parties']) ? trim($validated['collaborating_parties']) : null,
             'user_id' => $user->id,
             'status' => EventProposal::STATUS_MENUNGGU,
         ], $ownerData, $identity));
@@ -339,10 +407,20 @@ class EventProposalController extends Controller
             ? $proposal->planned_date->format('Y-m-d')
             : now()->addDays(7)->format('Y-m-d');
 
-        $composedDescription = "Tujuan Kegiatan:\n{$proposal->objective}\n\n"
-            ."Deskripsi Kegiatan:\n{$proposal->description}\n\n"
-            ."Rencana Pelaksanaan Usulan: {$proposal->planned_schedule}\n"
-            ."Diusulkan oleh: {$proposal->proposer_name} ({$proposal->proposer_status})";
+        $plainDescription = $this->htmlToReadablePlainText($proposal->description);
+        $composedParts = [
+            "Tujuan Kegiatan:\n{$proposal->objective}",
+            "Deskripsi Kegiatan:\n{$plainDescription}",
+            "Rencana Pelaksanaan Usulan: {$proposal->planned_schedule}",
+        ];
+        if (! empty($proposal->planned_location)) {
+            $composedParts[] = "Rencana Tempat Pelaksanaan: {$proposal->planned_location}";
+        }
+        if (! empty($proposal->collaborating_parties)) {
+            $composedParts[] = "Pihak yang Diajak Kerjasama: {$proposal->collaborating_parties}";
+        }
+        $composedParts[] = "Diusulkan oleh: {$proposal->proposer_name} ({$proposal->proposer_status})";
+        $composedDescription = implode("\n\n", $composedParts);
 
         return response()->json([
             'success' => true,
@@ -351,9 +429,12 @@ class EventProposalController extends Controller
                 'title' => $proposal->title,
                 'objective' => $proposal->objective,
                 'description' => $proposal->description,
+                'description_is_html' => preg_match('/<[a-z][\s\S]*>/i', (string) $proposal->description) === 1,
                 'planned_date' => $proposal->planned_date?->format('Y-m-d'),
                 'planned_date_formatted' => $proposal->planned_date?->translatedFormat('d F Y'),
                 'planned_schedule' => $proposal->planned_schedule,
+                'planned_location' => $proposal->planned_location,
+                'collaborating_parties' => $proposal->collaborating_parties,
                 'owner_key' => $ownerKey,
                 'owner_label' => $proposal->owner_label,
                 'section_id' => $proposal->section_id,
@@ -409,20 +490,37 @@ class EventProposalController extends Controller
         $validated = $request->validate([
             'title' => ['required', 'string', 'max:255'],
             'objective' => ['required', 'string', 'max:2000'],
-            'description' => ['required', 'string', 'max:10000'],
+            'description' => ['required', 'string', 'max:30000'],
             'planned_date' => ['nullable', 'date'],
             'planned_schedule' => ['required', 'string', 'max:255'],
+            'planned_location' => ['required', 'string', 'max:255'],
+            'collaborating_parties' => ['nullable', 'string', 'max:2000'],
             'owner_key' => ['required', 'string', 'max:100'],
+        ], [
+            'planned_location.required' => 'Rencana tempat pelaksanaan wajib diisi.',
         ]);
+
+        $sanitizedDescription = $this->sanitizeDescriptionHtml($validated['description']);
+        if ($sanitizedDescription === null) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Deskripsi kegiatan wajib diisi.',
+                'errors' => [
+                    'description' => ['Deskripsi kegiatan wajib diisi.'],
+                ],
+            ], 422);
+        }
 
         $ownerData = $this->resolveCategoryOwner($validated['owner_key']);
 
         $proposal->update(array_merge([
             'title' => trim($validated['title']),
             'objective' => trim($validated['objective']),
-            'description' => trim($validated['description']),
+            'description' => $sanitizedDescription,
             'planned_date' => $validated['planned_date'] ?? null,
             'planned_schedule' => trim($validated['planned_schedule']),
+            'planned_location' => trim($validated['planned_location']),
+            'collaborating_parties' => ! empty($validated['collaborating_parties']) ? trim($validated['collaborating_parties']) : null,
         ], $ownerData));
 
         AuditLog::record(
@@ -550,7 +648,11 @@ class EventProposalController extends Controller
 
         $description = trim((string) ($validated['description'] ?? ''));
         if ($description === '') {
-            $description = "Tujuan Kegiatan:\n{$proposal->objective}\n\nDeskripsi Kegiatan:\n{$proposal->description}";
+            $plainDescription = $this->htmlToReadablePlainText($proposal->description);
+            $description = "Tujuan Kegiatan:\n{$proposal->objective}\n\nDeskripsi Kegiatan:\n{$plainDescription}";
+            if (! empty($proposal->collaborating_parties)) {
+                $description .= "\n\nPihak yang Diajak Kerjasama: {$proposal->collaborating_parties}";
+            }
         }
 
         $user = auth()->user();

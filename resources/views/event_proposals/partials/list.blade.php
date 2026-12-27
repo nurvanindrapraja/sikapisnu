@@ -43,7 +43,18 @@
                                     @endif
                                     {{ $proposal->planned_schedule }}
                                 </span>
+                                @if($proposal->planned_location)
+                                    <span>
+                                        <i class="bi bi-geo-alt-fill text-danger me-1"></i>{{ $proposal->planned_location }}
+                                    </span>
+                                @endif
                             </div>
+                            @if($proposal->collaborating_parties)
+                                <div class="small text-muted mt-1">
+                                    <i class="bi bi-handshake text-primary me-1"></i>
+                                    <strong>Mitra / Kerjasama:</strong> {{ \Illuminate\Support\Str::limit($proposal->collaborating_parties, 90) }}
+                                </div>
+                            @endif
                             <div class="text-muted mt-1" style="font-size: 0.75rem;">
                                 <i class="bi bi-clock me-1"></i> Diajukan {{ $proposal->created_at->translatedFormat('d M Y, H:i') }} WIB
                             </div>
@@ -165,6 +176,18 @@
                                 @endif
                                 {{ $proposal->planned_schedule }}
                             </div>
+                            @if($proposal->planned_location)
+                                <div class="mb-1">
+                                    <i class="bi bi-geo-alt-fill text-danger me-1"></i>
+                                    <strong>Tempat:</strong> {{ $proposal->planned_location }}
+                                </div>
+                            @endif
+                            @if($proposal->collaborating_parties)
+                                <div class="mb-1">
+                                    <i class="bi bi-handshake text-primary me-1"></i>
+                                    <strong>Kerjasama:</strong> {{ \Illuminate\Support\Str::limit($proposal->collaborating_parties, 90) }}
+                                </div>
+                            @endif
                             <div class="text-muted">
                                 <i class="bi bi-person-badge text-success me-1"></i>
                                 <strong>Pengusul:</strong> {{ $proposal->proposer_name }}

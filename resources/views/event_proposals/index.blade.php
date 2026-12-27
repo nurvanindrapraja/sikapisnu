@@ -20,6 +20,43 @@
         border: 1px dashed #86efac;
         border-radius: 0.85rem;
     }
+    .tox-tinymce {
+        border-radius: 0.75rem !important;
+        border-color: #dee2e6 !important;
+    }
+    .tox-tinymce-aux {
+        z-index: 1090 !important;
+    }
+    .proposal-description-html {
+        color: #334155;
+        line-height: 1.7;
+    }
+    .proposal-description-html p {
+        margin-bottom: 0.65rem;
+    }
+    .proposal-description-html p:last-child {
+        margin-bottom: 0;
+    }
+    .proposal-description-html ul,
+    .proposal-description-html ol {
+        padding-left: 1.35rem;
+        margin-bottom: 0.65rem;
+    }
+    .proposal-description-html table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 0.5rem 0 0.75rem;
+        font-size: 0.85rem;
+    }
+    .proposal-description-html table th,
+    .proposal-description-html table td {
+        border: 1px solid #cbd5e1;
+        padding: 0.4rem 0.6rem;
+    }
+    .proposal-description-html table th {
+        background: #f1f5f9;
+        font-weight: 700;
+    }
 </style>
 @endsection
 
@@ -165,7 +202,7 @@
 
 {{-- Modal 1: Form Tambah / Edit Usulan Kegiatan --}}
 <div class="modal fade" id="modalProposalForm" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content border-0 shadow-lg rounded-4">
             <div class="modal-header bg-success text-white border-0 rounded-top-4">
                 <h5 class="modal-title fw-bold" id="modalProposalFormTitle">
@@ -239,14 +276,24 @@
                     </div>
 
                     <div class="row g-3 mb-3">
-                        <div class="col-md-5">
+                        <div class="col-md-4">
                             <label for="inputPlannedDate" class="form-label fw-semibold">Target Tanggal Pelaksanaan <span class="text-muted fw-normal small">(Opsional)</span></label>
                             <input type="date" class="form-control" id="inputPlannedDate" name="planned_date">
                         </div>
-                        <div class="col-md-7">
-                            <label for="inputPlannedSchedule" class="form-label fw-semibold">Rencana Pelaksanaan <span class="text-danger">*</span></label>
-                            <input type="text" class="form-control" id="inputPlannedSchedule" name="planned_schedule" maxlength="255" placeholder="Contoh: Sabtu pagi, 09.00–12.00 WIB di Aula PCNU / Zoom" required>
+                        <div class="col-md-4">
+                            <label for="inputPlannedSchedule" class="form-label fw-semibold">Rencana Waktu Pelaksanaan <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="inputPlannedSchedule" name="planned_schedule" maxlength="255" placeholder="Contoh: Sabtu pagi, 09.00–12.00 WIB" required>
                         </div>
+                        <div class="col-md-4">
+                            <label for="inputPlannedLocation" class="form-label fw-semibold">Rencana Tempat Pelaksanaan <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="inputPlannedLocation" name="planned_location" maxlength="255" placeholder="Contoh: Aula PCNU Kota Surabaya / Zoom" required>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="inputCollaboratingParties" class="form-label fw-semibold">Pihak yang Diajak Kerjasama <span class="text-muted fw-normal small">(Opsional)</span></label>
+                        <input type="text" class="form-control" id="inputCollaboratingParties" name="collaborating_parties" maxlength="2000" placeholder="Contoh: Pemkot Surabaya, Kampus ITS/UNAIR, LP Ma'arif NU, atau Mitra Industri">
+                        <div class="form-text small">Kosongkan apabila kegiatan dilaksanakan secara mandiri oleh ISNU.</div>
                     </div>
 
                     <div class="mb-3">
@@ -256,7 +303,8 @@
 
                     <div class="mb-2">
                         <label for="inputDescription" class="form-label fw-semibold">Deskripsi Kegiatan <span class="text-danger">*</span></label>
-                        <textarea class="form-control" id="inputDescription" name="description" rows="4" placeholder="Uraikan konsep acara, sasaran peserta, rencana narasumber, dan hasil yang diharapkan..." required></textarea>
+                        <textarea class="form-control" id="inputDescription" name="description" rows="6" placeholder="Uraikan konsep acara, sasaran peserta, rencana narasumber, susunan acara, dan hasil yang diharapkan..."></textarea>
+                        <div class="form-text small">Gunakan editor di atas untuk memformat teks tebal, miring, daftar poin, maupun tabel rincian kegiatan.</div>
                     </div>
 
                     <div id="proposalSubmitProgress" class="progress mt-3 d-none" style="height: 6px;">
@@ -515,6 +563,7 @@
 @endsection
 
 @section('scripts')
+<script src="https://cdn.jsdelivr.net/npm/tinymce@7.6.1/tinymce.min.js" referrerpolicy="origin"></script>
 @php
     $ownerProgramsMap = [];
     foreach ($pcSections as $sec) {
@@ -553,6 +602,61 @@ document.addEventListener('DOMContentLoaded', function () {
     const modalApprove = modalApproveEl ? bootstrap.Modal.getOrCreateInstance(modalApproveEl) : null;
     const modalRejectEl = document.getElementById('modalRejectProposal');
     const modalReject = modalRejectEl ? bootstrap.Modal.getOrCreateInstance(modalRejectEl) : null;
+
+    // Bootstrap 5 Modal focus trap fix for TinyMCE dialogs (link, table, etc.)
+    document.addEventListener('focusin', (e) => {
+        if (e.target.closest('.tox-tinymce, .tox-tinymce-aux, .moxman-window, .tam-assetmanager-root') !== null) {
+            e.stopImmediatePropagation();
+        }
+    });
+
+    let pendingDescriptionHtml = '';
+
+    function setProposalDescriptionEditorContent(html) {
+        pendingDescriptionHtml = html || '';
+        const textarea = document.getElementById('inputDescription');
+        if (textarea) {
+            textarea.value = pendingDescriptionHtml;
+        }
+        if (typeof tinymce !== 'undefined') {
+            const editor = tinymce.get('inputDescription');
+            if (editor) {
+                editor.setContent(pendingDescriptionHtml);
+            }
+        }
+    }
+
+    function ensureProposalTinyMce() {
+        if (typeof tinymce === 'undefined') {
+            return;
+        }
+        const existing = tinymce.get('inputDescription');
+        if (existing) {
+            existing.setContent(pendingDescriptionHtml || '');
+            return;
+        }
+        tinymce.init({
+            selector: '#inputDescription',
+            license_key: 'gpl',
+            height: 280,
+            menubar: false,
+            branding: false,
+            promotion: false,
+            statusbar: false,
+            plugins: 'lists link table autolink wordcount',
+            toolbar: 'undo redo | blocks | bold italic underline strikethrough | forecolor | alignleft aligncenter alignright alignjustify | bullist numlist outdent indent | table link | removeformat',
+            content_style: 'body { font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif; font-size: 14px; color: #334155; line-height: 1.65; } table { border-collapse: collapse; width: 100%; } table th, table td { border: 1px solid #cbd5e1; padding: 6px 8px; }',
+            setup: function (editor) {
+                editor.on('init', function () {
+                    editor.setContent(pendingDescriptionHtml || '');
+                });
+            },
+        });
+    }
+
+    modalFormEl.addEventListener('shown.bs.modal', function () {
+        ensureProposalTinyMce();
+    });
 
     function notify(title, message, type = 'success') {
         if (isAdminArea) {
@@ -640,6 +744,7 @@ document.addEventListener('DOMContentLoaded', function () {
     document.getElementById('btnOpenCreateProposal').addEventListener('click', function () {
         proposalForm.reset();
         document.getElementById('proposalFormId').value = '';
+        setProposalDescriptionEditorContent('');
         document.getElementById('modalProposalFormTitle').innerHTML = '<i class="bi bi-lightbulb-fill me-2"></i> Ajukan Usulan Kegiatan';
         document.getElementById('textSubmitProposal').textContent = 'Kirim Usulan';
         document.getElementById('proposalFormErrors').classList.add('d-none');
@@ -649,6 +754,12 @@ document.addEventListener('DOMContentLoaded', function () {
     // Submit Create / Update Proposal
     proposalForm.addEventListener('submit', async function (e) {
         e.preventDefault();
+        if (typeof tinymce !== 'undefined') {
+            const editor = tinymce.get('inputDescription');
+            if (editor) {
+                editor.save();
+            }
+        }
         const id = document.getElementById('proposalFormId').value;
         const btn = document.getElementById('btnSubmitProposal');
         const spinner = document.getElementById('spinnerSubmitProposal');
@@ -770,7 +881,7 @@ document.addEventListener('DOMContentLoaded', function () {
             document.getElementById('approveMeetingLinkWrapper').classList.add('d-none');
             document.getElementById('approveMeetingLink').required = false;
             document.getElementById('approveMeetingLink').value = '';
-            document.getElementById('approveLocation').value = '';
+            document.getElementById('approveLocation').value = p.planned_location || '';
             document.getElementById('approveBudget').value = '';
             document.getElementById('approveDescription').value = p.composed_description || p.description || '';
             document.getElementById('approveReviewNotes').value = '';
@@ -832,11 +943,13 @@ document.addEventListener('DOMContentLoaded', function () {
                     <div class="row g-3 mb-3">
                         <div class="col-md-6">
                             <div class="p-3 bg-light rounded-3 h-100">
-                                <div class="small text-muted fw-semibold mb-1"><i class="bi bi-calendar-event text-success me-1"></i> Rencana Pelaksanaan</div>
+                                <div class="small text-muted fw-semibold mb-1"><i class="bi bi-calendar-event text-success me-1"></i> Rencana Pelaksanaan &amp; Tempat</div>
                                 <div class="fw-semibold text-dark small">
                                     ${p.planned_date_formatted ? `<div>${escapeHtml(p.planned_date_formatted)}</div>` : ''}
                                     <div>${escapeHtml(p.planned_schedule)}</div>
+                                    ${p.planned_location ? `<div class="mt-1 text-secondary"><i class="bi bi-geo-alt-fill text-danger me-1"></i>${escapeHtml(p.planned_location)}</div>` : ''}
                                 </div>
+                                ${p.collaborating_parties ? `<div class="mt-2 pt-2 border-top small"><span class="text-muted d-block" style="font-size:0.74rem;">Pihak yang Diajak Kerjasama:</span><strong class="text-dark">${escapeHtml(p.collaborating_parties)}</strong></div>` : ''}
                             </div>
                         </div>
                         <div class="col-md-6">
@@ -858,7 +971,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                     <div class="mb-2">
                         <div class="small fw-bold text-uppercase text-muted mb-1">Deskripsi Kegiatan</div>
-                        <div class="p-3 border rounded-3 bg-white small">${nl2brEscaped(p.description)}</div>
+                        <div class="p-3 border rounded-3 bg-white small proposal-description-html">${p.description_is_html ? p.description : nl2brEscaped(p.description)}</div>
                     </div>
                     ${reviewHtml}
                 `;
@@ -898,8 +1011,10 @@ document.addEventListener('DOMContentLoaded', function () {
                 document.getElementById('inputOwnerKey').value = p.owner_key || 'general';
                 document.getElementById('inputPlannedDate').value = p.planned_date || '';
                 document.getElementById('inputPlannedSchedule').value = p.planned_schedule || '';
+                document.getElementById('inputPlannedLocation').value = p.planned_location || '';
+                document.getElementById('inputCollaboratingParties').value = p.collaborating_parties || '';
                 document.getElementById('inputObjective').value = p.objective || '';
-                document.getElementById('inputDescription').value = p.description || '';
+                setProposalDescriptionEditorContent(p.description || '');
                 document.getElementById('modalProposalFormTitle').innerHTML = '<i class="bi bi-pencil-square me-2"></i> Ubah Usulan Kegiatan';
                 document.getElementById('textSubmitProposal').textContent = 'Simpan Perubahan';
                 document.getElementById('proposalFormErrors').classList.add('d-none');

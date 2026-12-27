@@ -22,6 +22,8 @@ class EventProposal extends Model
         'description',
         'planned_date',
         'planned_schedule',
+        'planned_location',
+        'collaborating_parties',
         'section_id',
         'workgroup_id',
         'category_label',

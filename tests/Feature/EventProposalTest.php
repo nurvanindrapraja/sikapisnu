@@ -134,12 +134,18 @@ class EventProposalTest extends TestCase
         $indexRes->assertSee('Usulan Kegiatan ISNU');
         $indexRes->assertSee('Ahmad Fauzi, M.Pd.');
 
+        $rawDescriptionHtml = '<p><strong>Pelatihan Intensif</strong> penulisan jurnal bereputasi.</p>'
+            .'<ul><li>Teknik submit SINTA</li><li>Pendampingan Scopus</li></ul>'
+            .'<script>alert("xss")</script><a href="javascript:alert(1)" onclick="hack()">Panduan</a>';
+
         $storeRes = $this->actingAs($memberUser)->postJson(route('member.event_proposals.store'), [
             'title' => 'Workshop Penulisan Jurnal Bereputasi',
             'objective' => 'Meningkatkan kapasitas publikasi ilmiah kader ISNU Surabaya.',
-            'description' => 'Pelatihan intensif teknik penulisan dan submit artikel ke jurnal SINTA dan Scopus.',
+            'description' => $rawDescriptionHtml,
             'planned_date' => '2027-02-15',
-            'planned_schedule' => 'Sabtu, 09.00 - 15.00 WIB di Aula PCNU Kota Surabaya',
+            'planned_schedule' => 'Sabtu, 09.00 - 15.00 WIB',
+            'planned_location' => 'Aula PCNU Kota Surabaya',
+            'collaborating_parties' => 'LPPM UNAIR & UINSA Surabaya',
             'owner_key' => 'section:'.$section->id,
         ]);
 
@@ -154,20 +160,42 @@ class EventProposalTest extends TestCase
         $this->assertSame($member->nik, $proposal->proposer_nik);
         $this->assertSame($member->phone, $proposal->proposer_phone);
         $this->assertSame('Anggota Terverifikasi', $proposal->proposer_status);
+        $this->assertSame('Aula PCNU Kota Surabaya', $proposal->planned_location);
+        $this->assertSame('LPPM UNAIR & UINSA Surabaya', $proposal->collaborating_parties);
+        $this->assertStringContainsString('<strong>Pelatihan Intensif</strong>', $proposal->description);
+        $this->assertStringContainsString('<ul><li>Teknik submit SINTA</li><li>Pendampingan Scopus</li></ul>', $proposal->description);
+        $this->assertStringNotContainsString('<script', $proposal->description);
+        $this->assertStringNotContainsString('onclick', $proposal->description);
+        $this->assertStringNotContainsString('javascript:', $proposal->description);
         $this->assertSame($section->id, $proposal->section_id);
         $this->assertSame(EventProposal::STATUS_MENUNGGU, $proposal->status);
 
-        // Pengusul dapat mengubah usulan selama status masih menunggu
+        // Endpoint show JSON mengembalikan planned_location, collaborating_parties, dan composed_description bersih
+        $showRes = $this->actingAs($memberUser)->getJson(route('member.event_proposals.show', $proposal->id));
+        $showRes->assertStatus(200);
+        $showRes->assertJsonPath('proposal.planned_location', 'Aula PCNU Kota Surabaya');
+        $showRes->assertJsonPath('proposal.collaborating_parties', 'LPPM UNAIR & UINSA Surabaya');
+        $showRes->assertJsonPath('proposal.description_is_html', true);
+        $this->assertStringNotContainsString('<strong>', (string) $showRes->json('proposal.composed_description'));
+        $this->assertStringContainsString('LPPM UNAIR & UINSA Surabaya', (string) $showRes->json('proposal.composed_description'));
+
+        // Pengusul dapat mengubah usulan selama status masih menunggu (pihak kerjasama opsional boleh dikosongkan)
         $updateRes = $this->actingAs($memberUser)->putJson(route('member.event_proposals.update', $proposal->id), [
             'title' => 'Workshop Penulisan Jurnal Internasional',
             'objective' => 'Meningkatkan publikasi Scopus kader ISNU.',
-            'description' => 'Pendampingan penulisan artikel hingga siap submit.',
+            'description' => '<p><em>Pendampingan penulisan artikel</em> hingga siap submit.</p>',
             'planned_date' => '2027-02-20',
             'planned_schedule' => 'Sabtu, 08.30 - 15.00 WIB via Hybrid',
+            'planned_location' => 'Gedung Pascasarjana UINSA',
+            'collaborating_parties' => '',
             'owner_key' => 'section:'.$section->id,
         ]);
         $updateRes->assertStatus(200);
-        $this->assertSame('Workshop Penulisan Jurnal Internasional', $proposal->fresh()->title);
+        $proposal->refresh();
+        $this->assertSame('Workshop Penulisan Jurnal Internasional', $proposal->title);
+        $this->assertSame('Gedung Pascasarjana UINSA', $proposal->planned_location);
+        $this->assertNull($proposal->collaborating_parties);
+        $this->assertStringContainsString('<em>Pendampingan penulisan artikel</em>', $proposal->description);
 
         // Pengusul dapat menghapus usulan selama status masih menunggu
         $deleteRes = $this->actingAs($memberUser)->deleteJson(route('member.event_proposals.destroy', $proposal->id));
@@ -209,9 +237,11 @@ class EventProposalTest extends TestCase
         $createRes = $this->actingAs($ketuaPac)->postJson(route('admin.event_proposals.store'), [
             'title' => 'Halaqah Kebangsaan & Riset Ekonomi Umat',
             'objective' => 'Merumuskan rekomendasi pemberdayaan UMKM berbasis riset kader.',
-            'description' => 'Diskusi panel menghadirkan akademisi, pelaku usaha, dan pengurus PC/PAC ISNU.',
+            'description' => '<p>Diskusi panel menghadirkan akademisi, pelaku usaha, dan pengurus PC/PAC ISNU.</p>',
             'planned_date' => '2027-03-10',
-            'planned_schedule' => 'Rabu, 13.00 - 17.00 WIB di Gedung PCNU Surabaya',
+            'planned_schedule' => 'Rabu, 13.00 - 17.00 WIB',
+            'planned_location' => 'Gedung PCNU Surabaya',
+            'collaborating_parties' => 'Bank Syariah Indonesia & Pemkot Surabaya',
             'owner_key' => 'section:'.$section->id,
         ]);
         $createRes->assertStatus(200);
@@ -273,8 +303,9 @@ class EventProposalTest extends TestCase
             ->putJson(route('admin.event_proposals.update', $proposal->id), [
                 'title' => 'Coba Ubah',
                 'objective' => 'Test',
-                'description' => 'Test',
+                'description' => '<p>Test</p>',
                 'planned_schedule' => 'Test',
+                'planned_location' => 'Surabaya',
                 'owner_key' => 'general',
             ])
             ->assertStatus(422);
