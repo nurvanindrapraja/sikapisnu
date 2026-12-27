@@ -79,14 +79,55 @@ class Product extends Model
         }
 
         if (Storage::disk('public')->exists($path)) {
-            return Storage::disk('public')->url($path);
+            return asset('storage/'.ltrim($path, '/'));
         }
 
         if (file_exists(public_path('images/'.$path))) {
-            return asset('images/'.$path);
+            return asset('images/'.ltrim($path, '/'));
         }
 
         return null;
+    }
+
+    /**
+     * Metadata dimensi & MIME foto utama produk untuk Open Graph (WhatsApp / Media Sosial).
+     *
+     * @return array{url: string, mime: string, width: int, height: int}|null
+     */
+    public function getPrimaryImageMetaAttribute(): ?array
+    {
+        $paths = $this->all_image_paths;
+        if (empty($paths)) {
+            return null;
+        }
+
+        $primaryPath = $paths[0];
+        $absolutePath = null;
+        $url = null;
+
+        if (Storage::disk('public')->exists($primaryPath)) {
+            $absolutePath = Storage::disk('public')->path($primaryPath);
+            $url = asset('storage/'.ltrim($primaryPath, '/'));
+        } elseif (file_exists(public_path('images/'.$primaryPath))) {
+            $absolutePath = public_path('images/'.$primaryPath);
+            $url = asset('images/'.ltrim($primaryPath, '/'));
+        }
+
+        if ($absolutePath === null || $url === null || ! is_file($absolutePath)) {
+            return null;
+        }
+
+        $info = @getimagesize($absolutePath);
+        if (! is_array($info) || empty($info[0]) || empty($info[1]) || empty($info['mime'])) {
+            return null;
+        }
+
+        return [
+            'url' => $url,
+            'mime' => (string) $info['mime'],
+            'width' => (int) $info[0],
+            'height' => (int) $info[1],
+        ];
     }
 
     /**

@@ -947,5 +947,14 @@ class MerchandiseStoreTest extends TestCase
         foreach ($product->gallery_images as $galleryItem) {
             $showRes->assertSee($galleryItem['url'], false);
         }
+
+        // Open Graph & Twitter Card untuk preview share WhatsApp memakai gambar utama produk, bukan logo ISNU
+        $showRes->assertSee('<meta property="og:image" content="'.$product->image_url.'">', false);
+        $showRes->assertSee('<meta name="twitter:image" content="'.$product->image_url.'">', false);
+        $showRes->assertDontSee('<meta property="og:image" content="'.asset('images/logo_isnu.png').'">', false);
+        $showRes->assertSee('<meta property="og:type" content="product">', false);
+        $showRes->assertSee('<meta property="og:image:width" content="600">', false);
+        $showRes->assertSee('<meta property="og:image:height" content="600">', false);
+        $showRes->assertSee('Rp 225.000 - Edisi Terbaru dengan bordir komputer.');
     }
 }

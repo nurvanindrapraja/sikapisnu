@@ -3,11 +3,30 @@
     $panelLayout = (auth()->check() && auth()->user()->isAdmin()) ? 'layouts.admin' : 'layouts.member';
     $storeIndexRoute = $isMemberLayout ? 'member.store.index' : 'store.index';
     $storeShowRoute = $isMemberLayout ? 'member.store.show' : 'store.show';
+    $plainOgDescription = trim((string) preg_replace('/\s+/', ' ', html_entity_decode(strip_tags((string) $product->description), ENT_QUOTES, 'UTF-8')));
+    $ogDescriptionText = $product->formatted_price
+        . ($plainOgDescription !== '' ? ' - ' . \Illuminate\Support\Str::limit($plainOgDescription, 150) : ' - Merchandise Resmi PC ISNU Kota Surabaya');
+    $primaryImageMeta = $product->primary_image_meta;
 @endphp
 @extends($isMemberLayout ? $panelLayout : 'layouts.app')
 
 @section('title', $product->name . ' - Toko Merchandise ISNU')
 @section('header_title', $product->name)
+@section('og_url', route('store.show', $product->slug))
+@section('og_type', 'product')
+@section('og_description', $ogDescriptionText)
+@section('og_image', $product->image_url)
+@section('og_image_alt', $product->name)
+@push('og_meta')
+    @if(str_starts_with($product->image_url, 'https://'))
+    <meta property="og:image:secure_url" content="{{ $product->image_url }}">
+    @endif
+    @if($primaryImageMeta)
+    <meta property="og:image:type" content="{{ $primaryImageMeta['mime'] }}">
+    <meta property="og:image:width" content="{{ $primaryImageMeta['width'] }}">
+    <meta property="og:image:height" content="{{ $primaryImageMeta['height'] }}">
+    @endif
+@endpush
 
 @section('styles')
 <style>

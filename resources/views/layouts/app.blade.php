@@ -6,11 +6,21 @@
     <title>@yield('title', 'SIKAP ISNU Kota Surabaya') - Sistem Informasi Keanggotaan & Potensi</title>
     
     <!-- Open Graph / Social Share Meta Tags -->
+    <meta name="description" content="@yield('og_description', 'Sistem Informasi Keanggotaan & Potensi PC ISNU Kota Surabaya')">
+    <meta property="og:url" content="@yield('og_url', url()->current())">
     <meta property="og:title" content="@yield('title', 'SIKAP ISNU Kota Surabaya') - SIKAP ISNU Kota Surabaya">
     <meta property="og:description" content="@yield('og_description', 'Sistem Informasi Keanggotaan & Potensi PC ISNU Kota Surabaya')">
     <meta property="og:image" content="@yield('og_image', asset('images/logo_isnu.png'))">
-    <meta property="og:type" content="website">
+    @hasSection('og_image_alt')
+    <meta property="og:image:alt" content="@yield('og_image_alt')">
+    @endif
+    @stack('og_meta')
+    <meta property="og:type" content="@yield('og_type', 'website')">
     <meta property="og:site_name" content="SIKAP ISNU Kota Surabaya">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="@yield('title', 'SIKAP ISNU Kota Surabaya') - SIKAP ISNU Kota Surabaya">
+    <meta name="twitter:description" content="@yield('og_description', 'Sistem Informasi Keanggotaan & Potensi PC ISNU Kota Surabaya')">
+    <meta name="twitter:image" content="@yield('og_image', asset('images/logo_isnu.png'))">
     
     <!-- Favicon -->
     <link rel="icon" type="image/x-icon" href="{{ asset('favicon.ico') }}">
