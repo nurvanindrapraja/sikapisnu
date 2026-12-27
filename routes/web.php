@@ -22,6 +22,7 @@ use App\Http\Controllers\Admin\VerificationController as AdminVerification;
 use App\Http\Controllers\Admin\WorkgroupController as AdminWorkgroup;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\EventPresenceController;
+use App\Http\Controllers\EventProposalController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\LetterVerificationController;
 use App\Http\Controllers\LocationController;
@@ -127,6 +128,13 @@ Route::middleware(['auth'])->prefix('member')->name('member.')->group(function (
     Route::get('/toko', [StoreController::class, 'index'])->name('store.index');
     Route::get('/toko/{slug}', [StoreController::class, 'show'])->name('store.show');
     Route::get('/katalog-anggota', [HomeController::class, 'daftarAnggota'])->name('katalog.index');
+
+    // Usulan Kegiatan dari Anggota & Pengurus Terdaftar SIKAP
+    Route::get('/usulan-kegiatan', [EventProposalController::class, 'index'])->name('event_proposals.index');
+    Route::post('/usulan-kegiatan', [EventProposalController::class, 'store'])->name('event_proposals.store');
+    Route::get('/usulan-kegiatan/{id}', [EventProposalController::class, 'show'])->name('event_proposals.show');
+    Route::put('/usulan-kegiatan/{id}', [EventProposalController::class, 'update'])->name('event_proposals.update');
+    Route::delete('/usulan-kegiatan/{id}', [EventProposalController::class, 'destroy'])->name('event_proposals.destroy');
 });
 
 // 4. Admin Area Routes
@@ -249,6 +257,15 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::post('/events/{id}/presences/manual', [AdminEvent::class, 'storeManualPresence'])->name('events.presences.manual_store');
     Route::get('/events/{id}/presences/export-pdf', [AdminEvent::class, 'exportPresencesPdf'])->name('events.presences.export_pdf');
     Route::delete('/events/{id}', [AdminEvent::class, 'destroy'])->name('events.destroy');
+
+    // Usulan Kegiatan Anggota & Pengurus ISNU (Konversi ke Kegiatan Resmi oleh Ketua / Sekretaris PC ISNU)
+    Route::get('/usulan-kegiatan', [EventProposalController::class, 'index'])->name('event_proposals.index');
+    Route::post('/usulan-kegiatan', [EventProposalController::class, 'store'])->name('event_proposals.store');
+    Route::get('/usulan-kegiatan/{id}', [EventProposalController::class, 'show'])->name('event_proposals.show');
+    Route::put('/usulan-kegiatan/{id}', [EventProposalController::class, 'update'])->name('event_proposals.update');
+    Route::delete('/usulan-kegiatan/{id}', [EventProposalController::class, 'destroy'])->name('event_proposals.destroy');
+    Route::post('/usulan-kegiatan/{id}/approve', [EventProposalController::class, 'approveAndCreateEvent'])->name('event_proposals.approve');
+    Route::post('/usulan-kegiatan/{id}/reject', [EventProposalController::class, 'reject'])->name('event_proposals.reject');
 
     // Laporan & Export
     Route::get('/laporan', [AdminReport::class, 'index'])->name('laporan.index');

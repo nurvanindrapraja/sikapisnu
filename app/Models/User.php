@@ -383,6 +383,63 @@ class User extends Authenticatable
     }
 
     /**
+     * Memeriksa apakah user berhak mengajukan Usulan Kegiatan.
+     * Hak akses: Anggota terverifikasi, Pengurus ISNU terdaftar di SIKAP, serta Admin sistem.
+     */
+    public function canSubmitEventProposal(): bool
+    {
+        if ($this->isSystemAdmin() || $this->isOfficer()) {
+            return true;
+        }
+
+        return $this->member !== null
+            && in_array($this->member->membership_status, ['terverifikasi', 'pengurus'], true);
+    }
+
+    /**
+     * Memeriksa apakah user berhak meninjau dan memasukkan Usulan Kegiatan menjadi
+     * Kegiatan Resmi ISNU (khusus Ketua atau Sekretaris PC ISNU).
+     */
+    public function canApproveEventProposal(): bool
+    {
+        $title = (string) $this->getOfficerPositionTitle();
+
+        return in_array($title, ['Ketua', 'Sekretaris'], true) && $this->isOfficerPc();
+    }
+
+    /**
+     * Memeriksa apakah user dapat melihat seluruh daftar Usulan Kegiatan dari semua anggota & pengurus.
+     */
+    public function canViewAllEventProposals(): bool
+    {
+        if ($this->canApproveEventProposal()) {
+            return true;
+        }
+
+        return $this->isSuperAdmin() || $this->isAdminKota() || $this->role === 'admin';
+    }
+
+    /**
+     * Memeriksa apakah user berhak melihat detail usulan kegiatan tertentu.
+     */
+    public function canViewEventProposal(EventProposal $proposal): bool
+    {
+        if ($this->canViewAllEventProposals()) {
+            return true;
+        }
+
+        if ((int) $proposal->user_id === (int) $this->id) {
+            return true;
+        }
+
+        if ($this->isOfficerPc() && $proposal->section_id !== null && (int) $this->getOfficerSectionId() === (int) $proposal->section_id) {
+            return true;
+        }
+
+        return false;
+    }
+
+    /**
      * Memeriksa apakah user adalah Wakil Ketua atau Wakil Sekretaris.
      */
     public function isWakilPengurus(): bool

@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Dashboard Anggota') - SIKAP ISNU Kota Surabaya</title>
     
     <!-- Favicon -->
@@ -329,6 +330,15 @@
             <li>
                 <a href="{{ route('member.cv.download') }}" class="sidebar-link" @click="sidebarOpen = false">
                     <i class="bi bi-file-earmark-pdf-fill text-danger"></i> Unduh CV (PDF)
+                </a>
+            </li>
+            @endif
+
+            @if(auth()->user()->canSubmitEventProposal())
+            <li class="sidebar-header">Kegiatan &amp; Partisipasi</li>
+            <li>
+                <a href="{{ route('member.event_proposals.index') }}" class="sidebar-link {{ request()->routeIs('member.event_proposals.*') ? 'active' : '' }}" @click="sidebarOpen = false">
+                    <i class="bi bi-lightbulb-fill text-warning"></i> Usulan Kegiatan
                 </a>
             </li>
             @endif

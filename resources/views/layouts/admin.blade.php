@@ -385,6 +385,19 @@
                     <i class="bi bi-calendar-event-fill"></i> Kegiatan & Presensi
                 </a>
             </li>
+            @if(auth()->user()->canSubmitEventProposal())
+            <li>
+                <a href="{{ route('admin.event_proposals.index') }}" class="sidebar-link {{ request()->routeIs('admin.event_proposals.*') ? 'active' : '' }}" @click="sidebarOpen = false">
+                    <i class="bi bi-lightbulb-fill text-warning"></i> Usulan Kegiatan
+                    @if(auth()->user()->canViewAllEventProposals())
+                        @php $pendingProposalsCount = \App\Models\EventProposal::where('status', \App\Models\EventProposal::STATUS_MENUNGGU)->count(); @endphp
+                        @if($pendingProposalsCount > 0)
+                            <span class="badge bg-warning text-dark ms-auto rounded-pill">{{ $pendingProposalsCount }}</span>
+                        @endif
+                    @endif
+                </a>
+            </li>
+            @endif
             <li>
                 <a href="{{ route('admin.presensi.rekap') }}" class="sidebar-link {{ request()->routeIs('admin.presensi.rekap') ? 'active' : '' }}" @click="sidebarOpen = false">
                     <i class="bi bi-graph-up-arrow"></i> Rekap Presensi Kader
