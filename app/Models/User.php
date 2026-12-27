@@ -440,6 +440,30 @@ class User extends Authenticatable
     }
 
     /**
+     * Memeriksa apakah user adalah Super Admin atau Admin PC ISNU yang berwenang menghapus usulan kegiatan.
+     */
+    public function canForceDeleteEventProposal(): bool
+    {
+        return $this->isSuperAdmin() || $this->isAdminKota() || $this->role === 'admin';
+    }
+
+    /**
+     * Memeriksa apakah user berhak menghapus usulan kegiatan tertentu.
+     */
+    public function canDeleteEventProposal(EventProposal $proposal): bool
+    {
+        if ($this->canForceDeleteEventProposal()) {
+            return true;
+        }
+
+        if (! $proposal->isPending()) {
+            return false;
+        }
+
+        return (int) $proposal->user_id === (int) $this->id || $this->canApproveEventProposal();
+    }
+
+    /**
      * Memeriksa apakah user adalah Wakil Ketua atau Wakil Sekretaris.
      */
     public function isWakilPengurus(): bool

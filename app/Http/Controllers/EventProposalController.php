@@ -458,6 +458,7 @@ class EventProposalController extends Controller
                 'default_event_date' => $defaultEventDate,
                 'composed_description' => $composedDescription,
                 'can_edit' => $proposal->isPending() && ((int) $proposal->user_id === (int) auth()->id() || auth()->user()->canApproveEventProposal()),
+                'can_delete' => auth()->user()->canDeleteEventProposal($proposal),
                 'can_approve' => $proposal->isPending() && auth()->user()->canApproveEventProposal(),
             ],
         ]);
@@ -537,7 +538,9 @@ class EventProposalController extends Controller
     }
 
     /**
-     * Menghapus usulan kegiatan selama masih berstatus menunggu.
+     * Menghapus usulan kegiatan.
+     * - Super Admin & Admin PC ISNU dapat menghapus usulan kegiatan (status apapun).
+     * - Pengusul & Ketua/Sekretaris PC ISNU dapat menghapus selama status masih menunggu.
      */
     public function destroy(Request $request, int $id): JsonResponse
     {
@@ -546,18 +549,18 @@ class EventProposalController extends Controller
         $proposal = EventProposal::findOrFail($id);
         $user = auth()->user();
 
-        if ((int) $proposal->user_id !== (int) $user->id && ! $user->canApproveEventProposal()) {
+        if (! $user->canDeleteEventProposal($proposal)) {
+            if (! $proposal->isPending() && ((int) $proposal->user_id === (int) $user->id || $user->canApproveEventProposal())) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Usulan kegiatan yang sudah disetujui atau ditolak tidak dapat dihapus.',
+                ], 422);
+            }
+
             return response()->json([
                 'success' => false,
                 'message' => 'Anda tidak berwenang menghapus usulan kegiatan ini.',
             ], 403);
-        }
-
-        if (! $proposal->isPending()) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Usulan kegiatan yang sudah disetujui atau ditolak tidak dapat dihapus.',
-            ], 422);
         }
 
         $title = $proposal->title;

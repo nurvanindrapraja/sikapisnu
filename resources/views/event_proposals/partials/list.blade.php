@@ -27,6 +27,7 @@
                     @php
                         $rowNo = ($proposals->firstItem() ?? 1) + $idx;
                         $canEditThis = $proposal->isPending() && ((int) $proposal->user_id === (int) auth()->id() || $canApprove);
+                        $canDeleteThis = auth()->user()->canDeleteEventProposal($proposal);
                     @endphp
                     <tr>
                         <td class="ps-4 text-muted fw-semibold">{{ $rowNo }}</td>
@@ -128,6 +129,9 @@
                                             aria-label="Ubah Usulan">
                                         <i class="bi bi-pencil"></i>
                                     </button>
+                                @endif
+
+                                @if($canDeleteThis)
                                     <button type="button"
                                             class="btn btn-sm btn-outline-danger btn-proposal-icon btn-delete-proposal"
                                             data-id="{{ $proposal->id }}"
@@ -151,6 +155,7 @@
             @foreach($proposals as $proposal)
                 @php
                     $canEditThis = $proposal->isPending() && ((int) $proposal->user_id === (int) auth()->id() || $canApprove);
+                    $canDeleteThis = auth()->user()->canDeleteEventProposal($proposal);
                 @endphp
                 <div class="card border rounded-4 shadow-sm">
                     <div class="card-body p-3">
@@ -250,6 +255,9 @@
                                         aria-label="Ubah Usulan">
                                     <i class="bi bi-pencil"></i>
                                 </button>
+                            @endif
+
+                            @if($canDeleteThis)
                                 <button type="button"
                                         class="btn btn-sm btn-outline-danger btn-proposal-icon btn-delete-proposal"
                                         data-id="{{ $proposal->id }}"

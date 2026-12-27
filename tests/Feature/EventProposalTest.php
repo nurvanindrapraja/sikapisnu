@@ -382,4 +382,69 @@ class EventProposalTest extends TestCase
         $ajaxRes->assertJson(['success' => true]);
         $this->assertStringContainsString('Halaqah Kebangsaan', (string) $ajaxRes->json('html'));
     }
+
+    public function test_superadmin_and_admin_pc_isnu_can_delete_any_event_proposal(): void
+    {
+        $superAdmin = User::factory()->create(['name' => 'Super Admin', 'role' => 'super_admin', 'is_active' => true]);
+        $adminPc = User::factory()->create(['name' => 'Admin PC ISNU', 'role' => 'admin_kota', 'is_active' => true]);
+        $memberUser = User::factory()->create(['name' => 'Anggota Pengusul', 'role' => 'member', 'is_active' => true]);
+        $member = $this->createMemberForUser($memberUser, ['membership_status' => 'terverifikasi']);
+        $otherOfficer = $this->createPacOfficer('Ketua', 'Ketua PAC Lain');
+
+        $pendingProposal = EventProposal::create([
+            'title' => 'Usulan Pending Untuk Dihapus Admin PC',
+            'objective' => 'Tujuan uji',
+            'description' => '<p>Deskripsi uji</p>',
+            'planned_schedule' => 'Mei 2027',
+            'planned_location' => 'Surabaya',
+            'category_label' => 'Umum / Lintas Bidang PC ISNU',
+            'user_id' => $memberUser->id,
+            'member_id' => $member->id,
+            'proposer_name' => $member->full_name,
+            'proposer_status' => 'Anggota Terverifikasi',
+            'status' => EventProposal::STATUS_MENUNGGU,
+        ]);
+
+        $approvedProposal = EventProposal::create([
+            'title' => 'Usulan Disetujui Untuk Dihapus Super Admin',
+            'objective' => 'Tujuan uji',
+            'description' => '<p>Deskripsi uji</p>',
+            'planned_schedule' => 'Juni 2027',
+            'planned_location' => 'Surabaya',
+            'category_label' => 'Umum / Lintas Bidang PC ISNU',
+            'user_id' => $memberUser->id,
+            'member_id' => $member->id,
+            'proposer_name' => $member->full_name,
+            'proposer_status' => 'Anggota Terverifikasi',
+            'status' => EventProposal::STATUS_DISETUJUI,
+        ]);
+
+        // Pengurus lain tidak berhak menghapus usulan orang lain
+        $this->actingAs($otherOfficer)
+            ->deleteJson(route('admin.event_proposals.destroy', $pendingProposal->id))
+            ->assertStatus(403);
+
+        // Pengusul sendiri tidak berhak menghapus usulan yang sudah disetujui
+        $this->actingAs($memberUser)
+            ->deleteJson(route('member.event_proposals.destroy', $approvedProposal->id))
+            ->assertStatus(422);
+
+        // Admin PC ISNU (admin_kota) melihat tombol hapus dan dapat menghapus usulan
+        $adminListRes = $this->actingAs($adminPc)->get(route('admin.event_proposals.index'));
+        $adminListRes->assertStatus(200);
+        $adminListRes->assertSee('btn-delete-proposal');
+
+        $this->actingAs($adminPc)
+            ->deleteJson(route('admin.event_proposals.destroy', $pendingProposal->id))
+            ->assertStatus(200)
+            ->assertJson(['success' => true]);
+        $this->assertDatabaseMissing('event_proposals', ['id' => $pendingProposal->id]);
+
+        // Super Admin dapat menghapus usulan kegiatan (termasuk yang sudah berstatus disetujui)
+        $this->actingAs($superAdmin)
+            ->deleteJson(route('admin.event_proposals.destroy', $approvedProposal->id))
+            ->assertStatus(200)
+            ->assertJson(['success' => true]);
+        $this->assertDatabaseMissing('event_proposals', ['id' => $approvedProposal->id]);
+    }
 }
