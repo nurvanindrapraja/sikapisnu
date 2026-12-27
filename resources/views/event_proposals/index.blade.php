@@ -20,6 +20,20 @@
         border: 1px dashed #86efac;
         border-radius: 0.85rem;
     }
+    .btn-proposal-icon {
+        width: 36px;
+        height: 36px;
+        padding: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        flex-shrink: 0;
+    }
+    .btn-proposal-icon i {
+        font-size: 0.95rem;
+        line-height: 1;
+    }
     .tox-tinymce {
         border-radius: 0.75rem !important;
         border-color: #dee2e6 !important;

@@ -51,7 +51,7 @@
                             </div>
                             @if($proposal->collaborating_parties)
                                 <div class="small text-muted mt-1">
-                                    <i class="bi bi-handshake text-primary me-1"></i>
+                                    <i class="bi bi-people-fill text-primary me-1"></i>
                                     <strong>Mitra / Kerjasama:</strong> {{ \Illuminate\Support\Str::limit($proposal->collaborating_parties, 90) }}
                                 </div>
                             @endif
@@ -93,42 +93,47 @@
                             @endif
                         </td>
                         <td class="text-end pe-4">
-                            <div class="d-flex flex-wrap justify-content-end gap-1">
+                            <div class="d-flex flex-wrap justify-content-end align-items-center gap-2">
                                 <button type="button"
-                                        class="btn btn-sm btn-outline-secondary rounded-pill px-2.5 btn-view-proposal"
+                                        class="btn btn-sm btn-outline-secondary btn-proposal-icon btn-view-proposal"
                                         data-id="{{ $proposal->id }}"
-                                        title="Lihat Detail Usulan">
-                                    <i class="bi bi-eye"></i> Detail
+                                        title="Lihat Detail Usulan"
+                                        aria-label="Lihat Detail Usulan">
+                                    <i class="bi bi-eye"></i>
                                 </button>
 
                                 @if($canApprove && $proposal->isPending())
                                     <button type="button"
-                                            class="btn btn-sm btn-success rounded-pill px-2.5 btn-approve-proposal"
+                                            class="btn btn-sm btn-success btn-proposal-icon btn-approve-proposal"
                                             data-id="{{ $proposal->id }}"
-                                            title="Setujui dan Jadikan Kegiatan Resmi ISNU">
-                                        <i class="bi bi-check2-circle"></i> Jadikan Resmi
+                                            title="Setujui & Jadikan Kegiatan Resmi ISNU"
+                                            aria-label="Jadikan Kegiatan Resmi">
+                                        <i class="bi bi-check2-circle"></i>
                                     </button>
                                     <button type="button"
-                                            class="btn btn-sm btn-outline-danger rounded-pill px-2 btn-reject-proposal"
+                                            class="btn btn-sm btn-outline-danger btn-proposal-icon btn-reject-proposal"
                                             data-id="{{ $proposal->id }}"
                                             data-title="{{ $proposal->title }}"
-                                            title="Tolak Usulan">
+                                            title="Tolak Usulan"
+                                            aria-label="Tolak Usulan">
                                         <i class="bi bi-x-circle"></i>
                                     </button>
                                 @endif
 
                                 @if($canEditThis)
                                     <button type="button"
-                                            class="btn btn-sm btn-outline-primary rounded-pill px-2 btn-edit-proposal"
+                                            class="btn btn-sm btn-outline-primary btn-proposal-icon btn-edit-proposal"
                                             data-id="{{ $proposal->id }}"
-                                            title="Ubah Usulan">
+                                            title="Ubah Usulan"
+                                            aria-label="Ubah Usulan">
                                         <i class="bi bi-pencil"></i>
                                     </button>
                                     <button type="button"
-                                            class="btn btn-sm btn-outline-danger rounded-pill px-2 btn-delete-proposal"
+                                            class="btn btn-sm btn-outline-danger btn-proposal-icon btn-delete-proposal"
                                             data-id="{{ $proposal->id }}"
                                             data-title="{{ $proposal->title }}"
-                                            title="Hapus Usulan">
+                                            title="Hapus Usulan"
+                                            aria-label="Hapus Usulan">
                                         <i class="bi bi-trash"></i>
                                     </button>
                                 @endif
@@ -184,7 +189,7 @@
                             @endif
                             @if($proposal->collaborating_parties)
                                 <div class="mb-1">
-                                    <i class="bi bi-handshake text-primary me-1"></i>
+                                    <i class="bi bi-people-fill text-primary me-1"></i>
                                     <strong>Kerjasama:</strong> {{ \Illuminate\Support\Str::limit($proposal->collaborating_parties, 90) }}
                                 </div>
                             @endif
@@ -210,39 +215,47 @@
                             </div>
                         @endif
 
-                        <div class="d-flex flex-wrap gap-1.5 pt-2 border-top">
+                        <div class="d-flex flex-wrap justify-content-end align-items-center gap-2 pt-3 border-top">
                             <button type="button"
-                                    class="btn btn-sm btn-outline-secondary rounded-pill px-3 flex-fill btn-view-proposal"
-                                    data-id="{{ $proposal->id }}">
-                                <i class="bi bi-eye me-1"></i> Detail
+                                    class="btn btn-sm btn-outline-secondary btn-proposal-icon btn-view-proposal"
+                                    data-id="{{ $proposal->id }}"
+                                    title="Lihat Detail Usulan"
+                                    aria-label="Lihat Detail Usulan">
+                                <i class="bi bi-eye"></i>
                             </button>
 
                             @if($canApprove && $proposal->isPending())
                                 <button type="button"
-                                        class="btn btn-sm btn-success rounded-pill px-3 flex-fill btn-approve-proposal"
-                                        data-id="{{ $proposal->id }}">
-                                    <i class="bi bi-check2-circle me-1"></i> Jadikan Resmi
+                                        class="btn btn-sm btn-success btn-proposal-icon btn-approve-proposal"
+                                        data-id="{{ $proposal->id }}"
+                                        title="Setujui & Jadikan Kegiatan Resmi ISNU"
+                                        aria-label="Jadikan Kegiatan Resmi">
+                                    <i class="bi bi-check2-circle"></i>
                                 </button>
                                 <button type="button"
-                                        class="btn btn-sm btn-outline-danger rounded-pill px-3 btn-reject-proposal"
+                                        class="btn btn-sm btn-outline-danger btn-proposal-icon btn-reject-proposal"
                                         data-id="{{ $proposal->id }}"
-                                        data-title="{{ $proposal->title }}">
-                                    <i class="bi bi-x-circle me-1"></i> Tolak
+                                        data-title="{{ $proposal->title }}"
+                                        title="Tolak Usulan"
+                                        aria-label="Tolak Usulan">
+                                    <i class="bi bi-x-circle"></i>
                                 </button>
                             @endif
 
                             @if($canEditThis)
                                 <button type="button"
-                                        class="btn btn-sm btn-outline-primary rounded-pill px-2.5 btn-edit-proposal"
+                                        class="btn btn-sm btn-outline-primary btn-proposal-icon btn-edit-proposal"
                                         data-id="{{ $proposal->id }}"
-                                        title="Ubah Usulan">
+                                        title="Ubah Usulan"
+                                        aria-label="Ubah Usulan">
                                     <i class="bi bi-pencil"></i>
                                 </button>
                                 <button type="button"
-                                        class="btn btn-sm btn-outline-danger rounded-pill px-2.5 btn-delete-proposal"
+                                        class="btn btn-sm btn-outline-danger btn-proposal-icon btn-delete-proposal"
                                         data-id="{{ $proposal->id }}"
                                         data-title="{{ $proposal->title }}"
-                                        title="Hapus Usulan">
+                                        title="Hapus Usulan"
+                                        aria-label="Hapus Usulan">
                                     <i class="bi bi-trash"></i>
                                 </button>
                             @endif
