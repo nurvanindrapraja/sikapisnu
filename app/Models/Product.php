@@ -23,6 +23,7 @@ class Product extends Model
         'weight_grams',
         'stock',
         'image_path',
+        'images',
         'is_active',
         'created_by',
     ];
@@ -31,6 +32,7 @@ class Product extends Model
         'price' => 'decimal:2',
         'weight_grams' => 'integer',
         'stock' => 'integer',
+        'images' => 'array',
         'is_active' => 'boolean',
     ];
 
@@ -70,14 +72,74 @@ class Product extends Model
         return 'Rp '.number_format((float) $this->price, 0, ',', '.');
     }
 
-    public function getImageUrlAttribute(): string
+    public function resolveImageUrl(?string $path): ?string
     {
-        if ($this->image_path && Storage::disk('public')->exists($this->image_path)) {
-            return Storage::disk('public')->url($this->image_path);
+        if (! $path) {
+            return null;
         }
 
-        if ($this->image_path && file_exists(public_path('images/'.$this->image_path))) {
-            return asset('images/'.$this->image_path);
+        if (Storage::disk('public')->exists($path)) {
+            return Storage::disk('public')->url($path);
+        }
+
+        if (file_exists(public_path('images/'.$path))) {
+            return asset('images/'.$path);
+        }
+
+        return null;
+    }
+
+    /**
+     * Daftar seluruh path foto produk (menggabungkan image_path & images tanpa duplikasi).
+     *
+     * @return array<int, string>
+     */
+    public function getAllImagePathsAttribute(): array
+    {
+        $paths = [];
+
+        if (is_array($this->images)) {
+            foreach ($this->images as $img) {
+                if (is_string($img) && trim($img) !== '' && ! in_array($img, $paths, true)) {
+                    $paths[] = $img;
+                }
+            }
+        }
+
+        if (! empty($this->image_path) && ! in_array($this->image_path, $paths, true)) {
+            array_unshift($paths, $this->image_path);
+        }
+
+        return $paths;
+    }
+
+    /**
+     * Galeri foto produk siap tampil (path & URL) untuk admin maupun halaman toko publik.
+     *
+     * @return array<int, array{path: string, url: string}>
+     */
+    public function getGalleryImagesAttribute(): array
+    {
+        $gallery = [];
+
+        foreach ($this->all_image_paths as $path) {
+            $url = $this->resolveImageUrl($path);
+            if ($url !== null) {
+                $gallery[] = [
+                    'path' => $path,
+                    'url' => $url,
+                ];
+            }
+        }
+
+        return $gallery;
+    }
+
+    public function getImageUrlAttribute(): string
+    {
+        $gallery = $this->gallery_images;
+        if (! empty($gallery)) {
+            return $gallery[0]['url'];
         }
 
         return asset('images/logo_isnu.png');
@@ -85,8 +147,7 @@ class Product extends Model
 
     public function hasRealImage(): bool
     {
-        return (! empty($this->image_path) && Storage::disk('public')->exists($this->image_path))
-            || (! empty($this->image_path) && file_exists(public_path('images/'.$this->image_path)));
+        return count($this->gallery_images) > 0;
     }
 
     public function getCategoryLabelAttribute(): string

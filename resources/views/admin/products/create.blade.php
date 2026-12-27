@@ -72,22 +72,20 @@
                     </div>
 
                     <div class="col-12">
-                        <label for="image" class="form-label fw-bold small text-dark">Foto Produk Merchandise</label>
-                        <input type="file" id="image" name="image" class="form-control rounded-3" accept="image/*">
-                        <small class="text-muted d-block mt-1" style="font-size: 0.75rem;">Format: JPG, PNG, WEBP. Maksimal 5MB. Gunakan gambar dengan rasio 4:3 atau persegi untuk hasil optimal.</small>
+                        <label for="images" class="form-label fw-bold small text-dark">Foto Produk Merchandise <span class="text-muted fw-normal">(Bisa pilih lebih dari 1 gambar)</span></label>
+                        <input type="file" id="images" name="images[]" class="form-control rounded-3" accept="image/*" multiple>
+                        <small class="text-muted d-block mt-1" style="font-size: 0.75rem;">Format: JPG, PNG, WEBP. Maksimal 5MB per foto (hingga 10 foto). Foto pertama akan menjadi gambar utama.</small>
 
                         <!-- Preview Foto Live -->
                         <div id="imagePreviewContainer" class="mt-2 d-none">
                             <small class="text-muted d-block mb-1">Preview Foto Produk:</small>
-                            <div class="position-relative d-inline-block border rounded-3 p-1 bg-light">
-                                <img id="imagePreview" src="" alt="Preview" class="rounded-2" style="max-height: 140px; object-fit: contain;">
-                            </div>
+                            <div id="imagePreviewGrid" class="d-flex flex-wrap gap-2"></div>
                         </div>
                     </div>
 
                     <div class="col-12">
-                        <label for="description" class="form-label fw-bold small text-dark">Deskripsi & Rincian Produk</label>
-                        <textarea id="description" name="description" class="form-control rounded-3" rows="5" placeholder="Tuliskan spesifikasi bahan, ukuran yang tersedia, makna logo, atau rincian lainnya...">{{ old('description') }}</textarea>
+                        <label for="description" class="form-label fw-bold small text-dark">Deskripsi &amp; Rincian Produk <span class="text-muted fw-normal">(Editor HTML)</span></label>
+                        <textarea id="description" name="description" class="form-control rounded-3" rows="6" placeholder="Tuliskan spesifikasi bahan, ukuran yang tersedia, makna logo, atau rincian lainnya...">{{ old('description') }}</textarea>
                     </div>
 
                     <div class="col-12">
@@ -112,31 +110,71 @@
 @endsection
 
 @section('scripts')
+<script src="https://cdn.jsdelivr.net/npm/tinymce@7.6.1/tinymce.min.js" referrerpolicy="origin"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function() {
-    const inputImage = document.getElementById('image');
+    if (typeof window.tinymce !== 'undefined') {
+        window.tinymce.init({
+            selector: '#description',
+            license_key: 'gpl',
+            menubar: false,
+            branding: false,
+            promotion: false,
+            height: 300,
+            plugins: 'lists link table code wordcount',
+            toolbar: 'undo redo | blocks | bold italic underline strikethrough | forecolor backcolor | alignleft aligncenter alignright alignjustify | bullist numlist outdent indent | table link | removeformat | code',
+            toolbar_mode: 'sliding',
+            setup: function (editor) {
+                editor.on('change keyup blur', function () {
+                    editor.save();
+                });
+            }
+        });
+    }
+
+    const inputImages = document.getElementById('images');
     const previewContainer = document.getElementById('imagePreviewContainer');
-    const previewImg = document.getElementById('imagePreview');
+    const previewGrid = document.getElementById('imagePreviewGrid');
     const btnSubmit = document.getElementById('btnSubmitProduct');
 
-    if (inputImage) {
-        inputImage.addEventListener('change', function() {
-            if (this.files && this.files[0]) {
-                const reader = new FileReader();
-                reader.onload = function(e) {
-                    previewImg.src = e.target.result;
-                    previewContainer.classList.remove('d-none');
-                };
-                reader.readAsDataURL(this.files[0]);
+    if (inputImages && previewGrid) {
+        inputImages.addEventListener('change', function() {
+            previewGrid.innerHTML = '';
+            if (this.files && this.files.length > 0) {
+                Array.from(this.files).forEach(function(file, idx) {
+                    const wrap = document.createElement('div');
+                    wrap.className = 'position-relative border rounded-3 p-1 bg-light';
+                    wrap.style.width = '104px';
+                    wrap.style.height = '104px';
+                    const img = document.createElement('img');
+                    img.className = 'rounded-2 w-100 h-100 object-fit-cover';
+                    img.alt = file.name;
+                    const url = URL.createObjectURL(file);
+                    img.src = url;
+                    img.onload = () => URL.revokeObjectURL(url);
+                    wrap.appendChild(img);
+                    if (idx === 0) {
+                        const badge = document.createElement('span');
+                        badge.className = 'badge bg-success position-absolute bottom-0 start-0 m-1';
+                        badge.style.fontSize = '0.62rem';
+                        badge.textContent = 'Utama';
+                        wrap.appendChild(badge);
+                    }
+                    previewGrid.appendChild(wrap);
+                });
+                previewContainer.classList.remove('d-none');
             } else {
                 previewContainer.classList.add('d-none');
             }
         });
     }
 
-    const form = inputImage ? inputImage.closest('form') : null;
+    const form = inputImages ? inputImages.closest('form') : null;
     if (form) {
         form.addEventListener('submit', function() {
+            if (typeof window.tinymce !== 'undefined' && window.tinymce.get('description')) {
+                window.tinymce.get('description').save();
+            }
             btnSubmit.disabled = true;
             const spinner = btnSubmit.querySelector('.spinner-border');
             if (spinner) spinner.classList.remove('d-none');

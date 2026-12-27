@@ -14,9 +14,61 @@
     .product-detail-img {
         width: 100%;
         max-height: 480px;
-        object-fit: cover;
-        border-radius: 1.25rem;
+        object-fit: contain;
+        border-radius: 1rem;
         background: #f8fafc;
+        cursor: zoom-in;
+    }
+    .product-gallery-thumb {
+        width: 72px;
+        height: 72px;
+        border-radius: 0.75rem;
+        border: 2px solid #e2e8f0;
+        overflow: hidden;
+        cursor: pointer;
+        padding: 2px;
+        background: #ffffff;
+        transition: all 0.15s ease;
+        flex-shrink: 0;
+    }
+    .product-gallery-thumb.active,
+    .product-gallery-thumb:hover {
+        border-color: #006837;
+        box-shadow: 0 0 0 2px rgba(0, 104, 55, 0.18);
+    }
+    .product-gallery-thumb img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        border-radius: 0.5rem;
+    }
+    .product-description-html {
+        color: #475569;
+        line-height: 1.75;
+    }
+    .product-description-html p {
+        margin-bottom: 0.75rem;
+    }
+    .product-description-html ul,
+    .product-description-html ol {
+        padding-left: 1.4rem;
+        margin-bottom: 0.75rem;
+    }
+    .product-description-html table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 0.75rem 0 1rem;
+        font-size: 0.9rem;
+    }
+    .product-description-html table th,
+    .product-description-html table td {
+        border: 1px solid #cbd5e1;
+        padding: 0.5rem 0.65rem;
+    }
+    .product-description-html table th {
+        background: #f1f5f9;
+        color: #0f172a;
+        font-weight: 700;
     }
     .purchase-box {
         position: sticky;
@@ -95,15 +147,46 @@
         <div class="row g-5">
             <!-- Left Column: Media & Product Details -->
             <div class="col-lg-7">
-                <!-- Product Image -->
-                <div class="bg-white p-2 rounded-4 border shadow-sm mb-4 text-center">
-                    @if($product->image_url)
-                        <img src="{{ $product->image_url }}" alt="{{ $product->name }}" class="product-detail-img img-fluid">
-                    @else
-                        <div class="p-5 d-flex flex-column align-items-center justify-content-center bg-light rounded-4" style="min-height: 350px;">
-                            <i class="bi bi-box-seam display-1 text-success opacity-50 mb-3"></i>
-                            <h5 class="fw-bold text-dark">Merchandise Resmi ISNU</h5>
-                            <span class="badge bg-success-subtle text-success">{{ $product->category_label }}</span>
+                @php
+                    $galleryImages = $product->gallery_images;
+                    $mainImageUrl = !empty($galleryImages) ? $galleryImages[0]['url'] : $product->image_url;
+                @endphp
+                <!-- Product Image Gallery -->
+                <div class="bg-white p-3 rounded-4 border shadow-sm mb-4">
+                    <div class="position-relative text-center bg-light rounded-4 overflow-hidden">
+                        @if($mainImageUrl)
+                            <img id="storeMainProductImg" src="{{ $mainImageUrl }}" alt="{{ $product->name }}" class="product-detail-img img-fluid">
+                            @if(count($galleryImages) > 1)
+                                <button type="button" id="storeGalleryPrev" class="btn btn-dark bg-opacity-75 rounded-circle position-absolute top-50 start-0 translate-middle-y ms-2 d-flex align-items-center justify-content-center" style="width: 38px; height: 38px;" aria-label="Foto sebelumnya">
+                                    <i class="bi bi-chevron-left"></i>
+                                </button>
+                                <button type="button" id="storeGalleryNext" class="btn btn-dark bg-opacity-75 rounded-circle position-absolute top-50 end-0 translate-middle-y me-2 d-flex align-items-center justify-content-center" style="width: 38px; height: 38px;" aria-label="Foto berikutnya">
+                                    <i class="bi bi-chevron-right"></i>
+                                </button>
+                                <span id="storeGalleryCounter" class="badge bg-dark bg-opacity-75 position-absolute bottom-0 end-0 m-2 rounded-pill px-3 py-1">
+                                    1 / {{ count($galleryImages) }}
+                                </span>
+                            @endif
+                        @else
+                            <div class="p-5 d-flex flex-column align-items-center justify-content-center bg-light rounded-4" style="min-height: 350px;">
+                                <i class="bi bi-box-seam display-1 text-success opacity-50 mb-3"></i>
+                                <h5 class="fw-bold text-dark">Merchandise Resmi ISNU</h5>
+                                <span class="badge bg-success-subtle text-success">{{ $product->category_label }}</span>
+                            </div>
+                        @endif
+                    </div>
+
+                    @if(count($galleryImages) > 1)
+                        <div class="d-flex flex-wrap gap-2 mt-3 justify-content-center" id="storeGalleryThumbs">
+                            @foreach($galleryImages as $gIdx => $gImg)
+                                <button type="button"
+                                        class="product-gallery-thumb {{ $gIdx === 0 ? 'active' : '' }}"
+                                        data-gallery-index="{{ $gIdx }}"
+                                        data-gallery-url="{{ $gImg['url'] }}"
+                                        aria-label="Foto {{ $gIdx + 1 }}">
+                                    <img src="{{ $gImg['url'] }}" alt="{{ $product->name }} - Foto {{ $gIdx + 1 }}">
+                                </button>
+                            @endforeach
                         </div>
                     @endif
                 </div>
@@ -148,8 +231,16 @@
                             </div>
 
                             <h6 class="fw-bold text-dark mb-2">Penjelasan Produk:</h6>
-                            <div class="text-secondary lh-lg" style="white-space: pre-line;">
-                                {{ $product->description ?: 'Atribut resmi PC ISNU Kota Surabaya. Dibuat dengan bahan berkualitas tinggi dan desain proporsional sesuai pedoman atribut Ikatan Sarjana Nahdlatul Ulama.' }}
+                            <div class="product-description-html">
+                                @if($product->description)
+                                    @if(str_contains($product->description, '<') && str_contains($product->description, '>'))
+                                        {!! $product->description !!}
+                                    @else
+                                        {!! nl2br(e($product->description)) !!}
+                                    @endif
+                                @else
+                                    <p class="mb-0">Atribut resmi PC ISNU Kota Surabaya. Dibuat dengan bahan berkualitas tinggi dan desain proporsional sesuai pedoman atribut Ikatan Sarjana Nahdlatul Ulama.</p>
+                                @endif
                             </div>
                         </div>
 
@@ -427,6 +518,21 @@
 @endsection
 
 @section('scripts')
+<!-- Lightbox Zoom Foto Produk -->
+<div class="modal fade" id="storeImageZoomModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content border-0 bg-dark rounded-4 overflow-hidden shadow-lg">
+            <div class="modal-header border-0 py-2 px-3 bg-dark text-white">
+                <small class="fw-semibold text-truncate pe-2">{{ $product->name }}</small>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Tutup"></button>
+            </div>
+            <div class="modal-body p-0 bg-black text-center">
+                <img id="storeZoomModalImg" src="" alt="{{ $product->name }}" class="img-fluid" style="max-height: 80vh;">
+            </div>
+        </div>
+    </div>
+</div>
+
 <script>
     function incrementQty(max) {
         const input = document.getElementById('quantity');
@@ -443,5 +549,49 @@
             input.value = current - 1;
         }
     }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        const mainImg = document.getElementById('storeMainProductImg');
+        const thumbs = Array.from(document.querySelectorAll('#storeGalleryThumbs .product-gallery-thumb'));
+        const prevBtn = document.getElementById('storeGalleryPrev');
+        const nextBtn = document.getElementById('storeGalleryNext');
+        const counter = document.getElementById('storeGalleryCounter');
+        const zoomModalEl = document.getElementById('storeImageZoomModal');
+        const zoomModalImg = document.getElementById('storeZoomModalImg');
+
+        let activeIdx = 0;
+
+        function setGalleryIndex(idx) {
+            if (thumbs.length === 0 || !mainImg) {
+                return;
+            }
+            activeIdx = (idx + thumbs.length) % thumbs.length;
+            const target = thumbs[activeIdx];
+            mainImg.src = target.getAttribute('data-gallery-url');
+            thumbs.forEach((t, i) => t.classList.toggle('active', i === activeIdx));
+            if (counter) {
+                counter.textContent = (activeIdx + 1) + ' / ' + thumbs.length;
+            }
+        }
+
+        thumbs.forEach((thumb, i) => {
+            thumb.addEventListener('click', () => setGalleryIndex(i));
+        });
+
+        if (prevBtn) {
+            prevBtn.addEventListener('click', () => setGalleryIndex(activeIdx - 1));
+        }
+        if (nextBtn) {
+            nextBtn.addEventListener('click', () => setGalleryIndex(activeIdx + 1));
+        }
+
+        if (mainImg && zoomModalEl && zoomModalImg && typeof bootstrap !== 'undefined') {
+            const zoomModal = bootstrap.Modal.getOrCreateInstance(zoomModalEl);
+            mainImg.addEventListener('click', function () {
+                zoomModalImg.src = mainImg.src;
+                zoomModal.show();
+            });
+        }
+    });
 </script>
 @endsection

@@ -26,11 +26,17 @@
                 @foreach($products as $prod)
                     <tr id="product-row-{{ $prod->id }}" data-product-row="{{ $prod->id }}">
                         <td class="text-center">
-                            <div class="rounded-3 bg-light border p-1 mx-auto" style="width: 52px; height: 52px; overflow: hidden;">
+                            @php $photoCount = count($prod->gallery_images); @endphp
+                            <div class="rounded-3 bg-light border p-1 mx-auto position-relative" style="width: 52px; height: 52px; overflow: hidden;">
                                 @if($prod->image_url)
                                     <img src="{{ $prod->image_url }}" alt="{{ $prod->name }}" class="w-100 h-100 object-fit-cover rounded-2">
                                 @else
                                     <i class="bi bi-box-seam text-success fs-3 lh-lg"></i>
+                                @endif
+                                @if($photoCount > 1)
+                                    <span class="badge bg-dark bg-opacity-75 position-absolute bottom-0 end-0 m-0 rounded-top-start" style="font-size: 0.6rem; padding: 2px 4px;">
+                                        +{{ $photoCount - 1 }}
+                                    </span>
                                 @endif
                             </div>
                         </td>

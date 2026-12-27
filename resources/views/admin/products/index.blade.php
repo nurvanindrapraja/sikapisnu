@@ -2,6 +2,34 @@
 
 @section('title', 'Manajemen Produk Toko Merchandise - Admin PCNU')
 
+@section('styles')
+<style>
+    .tox-tinymce {
+        border-radius: 0.75rem !important;
+        border-color: #dee2e6 !important;
+    }
+    .tox-tinymce:focus-within {
+        border-color: #006837 !important;
+        box-shadow: 0 0 0 0.2rem rgba(0, 104, 55, 0.15) !important;
+    }
+    .product-thumb-tile {
+        width: 104px;
+        height: 104px;
+        position: relative;
+        border-radius: 0.75rem;
+        border: 1px solid #dee2e6;
+        background: #f8fafc;
+        overflow: hidden;
+        flex-shrink: 0;
+    }
+    .product-thumb-tile img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+</style>
+@endsection
+
 @section('content')
 <div class="container-fluid px-0">
     <!-- Header -->
@@ -105,7 +133,7 @@
 
 <!-- Modal Tambah Produk Baru -->
 <div class="modal fade" id="modalCreateProduct" tabindex="-1" aria-labelledby="modalCreateProductLabel" aria-hidden="true">
-    <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content rounded-4 border-0 shadow">
             <div class="modal-header border-bottom py-3 px-4">
                 <h5 class="modal-title fw-bold text-dark" id="modalCreateProductLabel">
@@ -115,7 +143,7 @@
             </div>
             <form id="formCreateProduct" action="{{ route('admin.products.store') }}" method="POST" enctype="multipart/form-data">
                 @csrf
-                <div class="modal-body p-4">
+                <div class="modal-body p-4" style="max-height: calc(100vh - 180px); overflow-y: auto;">
                     <div id="createProductErrors" class="alert alert-danger rounded-3 d-none mb-3 py-2 small"></div>
 
                     <div class="row g-3">
@@ -158,25 +186,32 @@
                         </div>
 
                         <div class="col-12">
-                            <label for="create_image" class="form-label fw-bold small text-dark">Foto Produk Merchandise</label>
-                            <input type="file" id="create_image" name="image" class="form-control rounded-3" accept="image/*">
-                            <small class="text-muted d-block mt-1" style="font-size: 0.72rem;">Format: JPG, PNG, WEBP (maksimal 5MB).</small>
+                            <label for="create_images" class="form-label fw-bold small text-dark">
+                                Foto Produk Merchandise <span class="text-muted fw-normal">(Bisa pilih lebih dari 1 gambar)</span>
+                            </label>
+                            <input type="file" id="create_images" name="images[]" class="form-control rounded-3" accept="image/*" multiple>
+                            <small class="text-muted d-block mt-1" style="font-size: 0.72rem;">
+                                Format: JPG, PNG, WEBP (maksimal 5MB per foto, hingga 10 foto). Foto pertama akan dijadikan gambar utama katalog.
+                            </small>
 
-                            <!-- Live Image Preview -->
+                            <!-- Live Multi-Image Preview Grid -->
                             <div id="createImagePreviewContainer" class="mt-2 d-none">
-                                <small class="text-muted d-block mb-1">Preview Foto:</small>
-                                <div class="position-relative d-inline-block border rounded-3 p-1 bg-light">
-                                    <img id="createImagePreview" src="" alt="Preview" class="rounded-2" style="max-height: 120px; object-fit: contain;">
-                                    <button type="button" id="btnRemoveCreateImage" class="btn btn-sm btn-danger position-absolute top-0 end-0 m-1 rounded-circle p-1" style="line-height: 1; width: 24px; height: 24px;" title="Hapus foto">
-                                        <i class="bi bi-x"></i>
-                                    </button>
+                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                    <small class="text-muted fw-semibold">Preview Foto Terpilih (<span id="createImageCount">0</span>):</small>
+                                    <button type="button" id="btnClearCreateImages" class="btn btn-link btn-sm text-danger p-0 text-decoration-none small">Hapus semua foto</button>
                                 </div>
+                                <div id="createImagePreviewGrid" class="d-flex flex-wrap gap-2"></div>
                             </div>
                         </div>
 
                         <div class="col-12">
-                            <label for="create_description" class="form-label fw-bold small text-dark">Deskripsi & Rincian Produk</label>
-                            <textarea id="create_description" name="description" class="form-control rounded-3" rows="3" placeholder="Tuliskan spesifikasi bahan, ukuran yang tersedia, makna logo, dll..."></textarea>
+                            <label for="create_description" class="form-label fw-bold small text-dark">
+                                Deskripsi &amp; Rincian Produk <span class="text-muted fw-normal">(Editor HTML)</span>
+                            </label>
+                            <textarea id="create_description" name="description" class="form-control rounded-3 product-description-editor" rows="6" placeholder="Tuliskan spesifikasi bahan, tabel ukuran yang tersedia, makna logo, dll..."></textarea>
+                            <small class="text-muted d-block mt-1" style="font-size: 0.72rem;">
+                                Mendukung pemformatan teks, daftar bernomor/bullet, tautan, serta tabel ukuran produk.
+                            </small>
                         </div>
 
                         <div class="col-12">
@@ -201,7 +236,7 @@
 
 <!-- Modal Edit Produk -->
 <div class="modal fade" id="modalEditProduct" tabindex="-1" aria-labelledby="modalEditProductLabel" aria-hidden="true">
-    <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content rounded-4 border-0 shadow">
             <div class="modal-header border-bottom py-3 px-4">
                 <h5 class="modal-title fw-bold text-dark" id="modalEditProductLabel">
@@ -212,7 +247,7 @@
             <form id="formEditProduct" action="" method="POST" enctype="multipart/form-data">
                 @csrf
                 @method('PUT')
-                <div class="modal-body p-4 position-relative">
+                <div class="modal-body p-4 position-relative" style="max-height: calc(100vh - 180px); overflow-y: auto;">
                     <div id="editLoadingOverlay" class="position-absolute top-0 start-0 w-100 h-100 d-flex flex-column align-items-center justify-content-center bg-white bg-opacity-75 z-2" style="display: none !important;">
                         <div class="spinner-border text-primary mb-2" role="status"></div>
                         <small class="text-muted fw-semibold">Memuat data produk...</small>
@@ -259,25 +294,38 @@
                         </div>
 
                         <div class="col-12">
-                            <label for="edit_image" class="form-label fw-bold small text-dark">Ganti Foto Produk (Opsional)</label>
-                            <input type="file" id="edit_image" name="image" class="form-control rounded-3" accept="image/*">
-                            <small class="text-muted d-block mt-1" style="font-size: 0.72rem;">Format: JPG, PNG, WEBP (maksimal 5MB). Biarkan kosong jika tidak ingin mengubah foto.</small>
+                            <label for="edit_images" class="form-label fw-bold small text-dark">
+                                Tambah Foto Produk (Opsional &mdash; Bisa Lebih dari 1 Gambar)
+                            </label>
+                            <input type="file" id="edit_images" name="images[]" class="form-control rounded-3" accept="image/*" multiple>
+                            <small class="text-muted d-block mt-1" style="font-size: 0.72rem;">
+                                Format: JPG, PNG, WEBP (maksimal 5MB per foto, total maksimal 10 foto). Klik tanda silang (×) pada foto lama untuk menghapusnya.
+                            </small>
 
-                            <!-- Live Image Preview for Edit -->
-                            <div id="editImagePreviewContainer" class="mt-2 d-none">
-                                <small class="text-muted d-block mb-1" id="editPreviewLabel">Foto Saat Ini:</small>
-                                <div class="position-relative d-inline-block border rounded-3 p-1 bg-light">
-                                    <img id="editImagePreview" src="" alt="Preview" class="rounded-2" style="max-height: 120px; object-fit: contain;">
-                                    <button type="button" id="btnRemoveEditImage" class="btn btn-sm btn-danger position-absolute top-0 end-0 m-1 rounded-circle p-1 d-none" style="line-height: 1; width: 24px; height: 24px;" title="Batalkan pilihan foto baru">
-                                        <i class="bi bi-x"></i>
-                                    </button>
+                            <!-- Existing Saved Gallery Preview -->
+                            <div id="editExistingGalleryContainer" class="mt-2 d-none">
+                                <small class="text-muted fw-semibold d-block mb-1">Foto Tersimpan Saat Ini:</small>
+                                <div id="editExistingGalleryGrid" class="d-flex flex-wrap gap-2"></div>
+                            </div>
+
+                            <!-- Newly Selected Images Preview -->
+                            <div id="editNewImagePreviewContainer" class="mt-2 d-none">
+                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                    <small class="text-success fw-semibold">Foto Baru yang Akan Ditambahkan (<span id="editNewImageCount">0</span>):</small>
+                                    <button type="button" id="btnClearEditNewImages" class="btn btn-link btn-sm text-danger p-0 text-decoration-none small">Batalkan semua foto baru</button>
                                 </div>
+                                <div id="editNewImagePreviewGrid" class="d-flex flex-wrap gap-2"></div>
                             </div>
                         </div>
 
                         <div class="col-12">
-                            <label for="edit_description" class="form-label fw-bold small text-dark">Deskripsi & Rincian Produk</label>
-                            <textarea id="edit_description" name="description" class="form-control rounded-3" rows="3"></textarea>
+                            <label for="edit_description" class="form-label fw-bold small text-dark">
+                                Deskripsi &amp; Rincian Produk <span class="text-muted fw-normal">(Editor HTML)</span>
+                            </label>
+                            <textarea id="edit_description" name="description" class="form-control rounded-3 product-description-editor" rows="6"></textarea>
+                            <small class="text-muted d-block mt-1" style="font-size: 0.72rem;">
+                                Mendukung pemformatan teks, daftar bernomor/bullet, tautan, serta tabel ukuran produk.
+                            </small>
                         </div>
 
                         <div class="col-12">
@@ -326,8 +374,97 @@
 @endsection
 
 @section('scripts')
+<script src="https://cdn.jsdelivr.net/npm/tinymce@7.6.1/tinymce.min.js" referrerpolicy="origin"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function() {
+    // Izinkan interaksi dialog TinyMCE (Link, Table, Source Code) di dalam Bootstrap 5 Modal
+    document.addEventListener('focusin', function (e) {
+        if (e.target.closest('.tox-tinymce, .tox-tinymce-aux, .moxman-window, .tam-assetmanager-root') !== null) {
+            e.stopImmediatePropagation();
+        }
+    });
+
+    function initProductEditor(textareaId, initialContent = null) {
+        if (!textareaId || typeof window.tinymce === 'undefined') {
+            return;
+        }
+        const textarea = document.getElementById(textareaId);
+        if (!textarea) {
+            return;
+        }
+        const existing = window.tinymce.get(textareaId);
+        if (existing) {
+            if (initialContent !== null) {
+                existing.setContent(initialContent);
+                existing.save();
+            }
+            return;
+        }
+        if (initialContent !== null) {
+            textarea.value = initialContent;
+        }
+        window.tinymce.init({
+            selector: '#' + CSS.escape(textareaId),
+            license_key: 'gpl',
+            menubar: false,
+            branding: false,
+            promotion: false,
+            height: 280,
+            min_height: 220,
+            plugins: 'lists link table code wordcount',
+            toolbar: 'undo redo | blocks | bold italic underline strikethrough | forecolor backcolor | alignleft aligncenter alignright alignjustify | bullist numlist outdent indent | table link | removeformat | code',
+            toolbar_mode: 'sliding',
+            statusbar: true,
+            resize: true,
+            content_style: 'body { font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 14px; line-height: 1.65; color: #212529; } p { margin: 0 0 0.6rem; } ul, ol { padding-left: 1.4rem; margin: 0 0 0.6rem; } table { border-collapse: collapse; width: 100%; } table td, table th { border: 1px solid #ced4da; padding: 6px 8px; }',
+            setup: function (editor) {
+                editor.on('init', function () {
+                    if (initialContent !== null) {
+                        editor.setContent(initialContent);
+                        editor.save();
+                    }
+                });
+                editor.on('change keyup blur', function () {
+                    editor.save();
+                });
+            }
+        });
+    }
+
+    function setProductEditorContent(textareaId, html) {
+        const textarea = document.getElementById(textareaId);
+        if (textarea) {
+            textarea.value = html || '';
+        }
+        if (typeof window.tinymce !== 'undefined') {
+            const ed = window.tinymce.get(textareaId);
+            if (ed) {
+                ed.setContent(html || '');
+                ed.save();
+                return;
+            }
+        }
+        initProductEditor(textareaId, html || '');
+    }
+
+    function syncProductEditor(textareaId) {
+        if (typeof window.tinymce !== 'undefined') {
+            const ed = window.tinymce.get(textareaId);
+            if (ed) {
+                ed.save();
+            }
+        }
+    }
+
+    function destroyProductEditor(textareaId) {
+        if (typeof window.tinymce !== 'undefined') {
+            const ed = window.tinymce.get(textareaId);
+            if (ed) {
+                ed.remove();
+            }
+        }
+    }
+
     const filterForm = document.getElementById('filterProductForm');
     const searchInput = document.getElementById('searchInput');
     const categorySelect = document.getElementById('categorySelect');
@@ -516,22 +653,16 @@ document.addEventListener('DOMContentLoaded', function() {
                         document.getElementById('edit_price').value = p.price || 0;
                         document.getElementById('edit_stock').value = p.stock || 0;
                         document.getElementById('edit_weight').value = p.weight_grams || 250;
-                        document.getElementById('edit_description').value = p.description || '';
+                        setProductEditorContent('edit_description', p.description || '');
                         document.getElementById('edit_is_active').checked = !!p.is_active;
 
-                        // Pastikan input file selalu kosong & preview menampilkan foto milik produk yang dipilih
-                        editImageInput.value = '';
-                        editOriginalImageUrl = p.image_url || '';
-                        editPreviewLabel.textContent = 'Foto Saat Ini:';
-                        btnRemoveEditImage.classList.add('d-none');
-
-                        if (editOriginalImageUrl) {
-                            editImagePreview.src = editOriginalImageUrl;
-                            editImagePreviewContainer.classList.remove('d-none');
-                        } else {
-                            editImagePreview.src = '';
-                            editImagePreviewContainer.classList.add('d-none');
-                        }
+                        // Pastikan input file selalu kosong & preview menampilkan seluruh galeri foto produk yang dipilih
+                        editImagesInput.value = '';
+                        editNewFiles = [];
+                        editRemovedImagePaths = [];
+                        editExistingGallery = Array.isArray(p.gallery_images) ? p.gallery_images.slice() : [];
+                        renderEditExistingGallery();
+                        renderEditNewFilesPreview();
                     }
                 })
                 .catch(err => {
@@ -564,98 +695,237 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
-    // Modal Create Image Preview
-    const createImageInput = document.getElementById('create_image');
+    // Modal Create Multi-Image Queue & Preview
+    const createImagesInput = document.getElementById('create_images');
     const createImagePreviewContainer = document.getElementById('createImagePreviewContainer');
-    const createImagePreview = document.getElementById('createImagePreview');
-    const btnRemoveCreateImage = document.getElementById('btnRemoveCreateImage');
+    const createImagePreviewGrid = document.getElementById('createImagePreviewGrid');
+    const createImageCount = document.getElementById('createImageCount');
+    const btnClearCreateImages = document.getElementById('btnClearCreateImages');
+    let createSelectedFiles = [];
 
-    createImageInput.addEventListener('change', function() {
-        if (this.files && this.files[0]) {
-            const file = this.files[0];
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                createImagePreview.src = e.target.result;
-                createImagePreviewContainer.classList.remove('d-none');
-            };
-            reader.readAsDataURL(file);
-        } else {
+    function renderCreateImagesPreview() {
+        createImagePreviewGrid.innerHTML = '';
+        createImageCount.textContent = String(createSelectedFiles.length);
+
+        if (createSelectedFiles.length === 0) {
             createImagePreviewContainer.classList.add('d-none');
+            return;
+        }
+
+        createImagePreviewContainer.classList.remove('d-none');
+        createSelectedFiles.forEach((file, idx) => {
+            const tile = document.createElement('div');
+            tile.className = 'product-thumb-tile';
+
+            const img = document.createElement('img');
+            img.alt = file.name;
+            const objectUrl = URL.createObjectURL(file);
+            img.src = objectUrl;
+            img.onload = () => URL.revokeObjectURL(objectUrl);
+            tile.appendChild(img);
+
+            if (idx === 0) {
+                const badge = document.createElement('span');
+                badge.className = 'badge bg-success position-absolute bottom-0 start-0 m-1';
+                badge.style.fontSize = '0.62rem';
+                badge.textContent = 'Utama';
+                tile.appendChild(badge);
+            }
+
+            const removeBtn = document.createElement('button');
+            removeBtn.type = 'button';
+            removeBtn.className = 'btn btn-sm btn-danger position-absolute top-0 end-0 m-1 rounded-circle p-0 d-flex align-items-center justify-content-center';
+            removeBtn.style.width = '22px';
+            removeBtn.style.height = '22px';
+            removeBtn.title = 'Hapus foto ini';
+            removeBtn.innerHTML = '<i class="bi bi-x"></i>';
+            removeBtn.addEventListener('click', () => {
+                createSelectedFiles.splice(idx, 1);
+                renderCreateImagesPreview();
+            });
+            tile.appendChild(removeBtn);
+
+            createImagePreviewGrid.appendChild(tile);
+        });
+    }
+
+    function resetCreateImagesState() {
+        createSelectedFiles = [];
+        createImagesInput.value = '';
+        renderCreateImagesPreview();
+    }
+
+    createImagesInput.addEventListener('change', function() {
+        if (this.files && this.files.length > 0) {
+            const incoming = Array.from(this.files);
+            for (const f of incoming) {
+                if (createSelectedFiles.length < 10) {
+                    createSelectedFiles.push(f);
+                }
+            }
+            this.value = '';
+            renderCreateImagesPreview();
         }
     });
 
-    btnRemoveCreateImage.addEventListener('click', function() {
-        createImageInput.value = '';
-        createImagePreview.src = '';
-        createImagePreviewContainer.classList.add('d-none');
+    btnClearCreateImages.addEventListener('click', function() {
+        resetCreateImagesState();
     });
 
-    // Modal Edit Image Preview & Reset Helpers
-    const editImageInput = document.getElementById('edit_image');
-    const editImagePreviewContainer = document.getElementById('editImagePreviewContainer');
-    const editImagePreview = document.getElementById('editImagePreview');
-    const editPreviewLabel = document.getElementById('editPreviewLabel');
-    const btnRemoveEditImage = document.getElementById('btnRemoveEditImage');
-    let editOriginalImageUrl = '';
+    // Modal Edit Multi-Image Gallery & New Files Queue
+    const editImagesInput = document.getElementById('edit_images');
+    const editExistingGalleryContainer = document.getElementById('editExistingGalleryContainer');
+    const editExistingGalleryGrid = document.getElementById('editExistingGalleryGrid');
+    const editNewImagePreviewContainer = document.getElementById('editNewImagePreviewContainer');
+    const editNewImagePreviewGrid = document.getElementById('editNewImagePreviewGrid');
+    const editNewImageCount = document.getElementById('editNewImageCount');
+    const btnClearEditNewImages = document.getElementById('btnClearEditNewImages');
+
+    let editExistingGallery = [];
+    let editRemovedImagePaths = [];
+    let editNewFiles = [];
     let editFetchToken = 0;
 
+    function renderEditExistingGallery() {
+        editExistingGalleryGrid.innerHTML = '';
+        if (editExistingGallery.length === 0) {
+            editExistingGalleryContainer.classList.add('d-none');
+            return;
+        }
+
+        editExistingGalleryContainer.classList.remove('d-none');
+        editExistingGallery.forEach((item, idx) => {
+            const tile = document.createElement('div');
+            tile.className = 'product-thumb-tile';
+
+            const img = document.createElement('img');
+            img.src = item.url;
+            img.alt = 'Foto Produk';
+            tile.appendChild(img);
+
+            if (idx === 0) {
+                const badge = document.createElement('span');
+                badge.className = 'badge bg-success position-absolute bottom-0 start-0 m-1';
+                badge.style.fontSize = '0.62rem';
+                badge.textContent = 'Utama';
+                tile.appendChild(badge);
+            }
+
+            const removeBtn = document.createElement('button');
+            removeBtn.type = 'button';
+            removeBtn.className = 'btn btn-sm btn-danger position-absolute top-0 end-0 m-1 rounded-circle p-0 d-flex align-items-center justify-content-center';
+            removeBtn.style.width = '22px';
+            removeBtn.style.height = '22px';
+            removeBtn.title = 'Hapus foto tersimpan ini';
+            removeBtn.innerHTML = '<i class="bi bi-x"></i>';
+            removeBtn.addEventListener('click', () => {
+                if (item.path && !editRemovedImagePaths.includes(item.path)) {
+                    editRemovedImagePaths.push(item.path);
+                }
+                editExistingGallery.splice(idx, 1);
+                renderEditExistingGallery();
+            });
+            tile.appendChild(removeBtn);
+
+            editExistingGalleryGrid.appendChild(tile);
+        });
+    }
+
+    function renderEditNewFilesPreview() {
+        editNewImagePreviewGrid.innerHTML = '';
+        editNewImageCount.textContent = String(editNewFiles.length);
+
+        if (editNewFiles.length === 0) {
+            editNewImagePreviewContainer.classList.add('d-none');
+            return;
+        }
+
+        editNewImagePreviewContainer.classList.remove('d-none');
+        editNewFiles.forEach((file, idx) => {
+            const tile = document.createElement('div');
+            tile.className = 'product-thumb-tile border-success';
+
+            const img = document.createElement('img');
+            img.alt = file.name;
+            const objectUrl = URL.createObjectURL(file);
+            img.src = objectUrl;
+            img.onload = () => URL.revokeObjectURL(objectUrl);
+            tile.appendChild(img);
+
+            const badge = document.createElement('span');
+            badge.className = 'badge bg-primary position-absolute bottom-0 start-0 m-1';
+            badge.style.fontSize = '0.62rem';
+            badge.textContent = 'Baru';
+            tile.appendChild(badge);
+
+            const removeBtn = document.createElement('button');
+            removeBtn.type = 'button';
+            removeBtn.className = 'btn btn-sm btn-danger position-absolute top-0 end-0 m-1 rounded-circle p-0 d-flex align-items-center justify-content-center';
+            removeBtn.style.width = '22px';
+            removeBtn.style.height = '22px';
+            removeBtn.title = 'Batalkan foto baru ini';
+            removeBtn.innerHTML = '<i class="bi bi-x"></i>';
+            removeBtn.addEventListener('click', () => {
+                editNewFiles.splice(idx, 1);
+                renderEditNewFilesPreview();
+            });
+            tile.appendChild(removeBtn);
+
+            editNewImagePreviewGrid.appendChild(tile);
+        });
+    }
+
     function resetEditImageState() {
-        editImageInput.value = '';
-        editOriginalImageUrl = '';
-        editImagePreview.src = '';
-        editPreviewLabel.textContent = 'Foto Saat Ini:';
-        btnRemoveEditImage.classList.add('d-none');
-        editImagePreviewContainer.classList.add('d-none');
+        editImagesInput.value = '';
+        editExistingGallery = [];
+        editRemovedImagePaths = [];
+        editNewFiles = [];
+        renderEditExistingGallery();
+        renderEditNewFilesPreview();
     }
 
-    function restoreOriginalEditImage() {
-        editImageInput.value = '';
-        btnRemoveEditImage.classList.add('d-none');
-        editPreviewLabel.textContent = 'Foto Saat Ini:';
-        if (editOriginalImageUrl) {
-            editImagePreview.src = editOriginalImageUrl;
-            editImagePreviewContainer.classList.remove('d-none');
-        } else {
-            editImagePreview.src = '';
-            editImagePreviewContainer.classList.add('d-none');
-        }
-    }
-
-    editImageInput.addEventListener('change', function() {
-        if (this.files && this.files[0]) {
-            const file = this.files[0];
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                editImagePreview.src = e.target.result;
-                editImagePreviewContainer.classList.remove('d-none');
-                editPreviewLabel.textContent = 'Preview Foto Baru:';
-                btnRemoveEditImage.classList.remove('d-none');
-            };
-            reader.readAsDataURL(file);
-        } else {
-            restoreOriginalEditImage();
+    editImagesInput.addEventListener('change', function() {
+        if (this.files && this.files.length > 0) {
+            const remainingSlots = Math.max(0, 10 - editExistingGallery.length - editNewFiles.length);
+            const incoming = Array.from(this.files).slice(0, remainingSlots);
+            incoming.forEach(f => editNewFiles.push(f));
+            this.value = '';
+            renderEditNewFilesPreview();
         }
     });
 
-    btnRemoveEditImage.addEventListener('click', function() {
-        restoreOriginalEditImage();
+    btnClearEditNewImages.addEventListener('click', function() {
+        editNewFiles = [];
+        editImagesInput.value = '';
+        renderEditNewFilesPreview();
     });
 
-    // Reset state setiap kali modal ditutup agar file input tidak terbawa ke produk berikutnya
-    document.getElementById('modalEditProduct').addEventListener('hidden.bs.modal', function() {
+    // Inisialisasi & Reset TinyMCE serta state gambar saat modal dibuka/ditutup
+    const modalCreateEl = document.getElementById('modalCreateProduct');
+    const modalEditEl = document.getElementById('modalEditProduct');
+
+    modalCreateEl.addEventListener('shown.bs.modal', function() {
+        initProductEditor('create_description');
+    });
+
+    modalCreateEl.addEventListener('hidden.bs.modal', function() {
+        destroyProductEditor('create_description');
+        formCreate.reset();
+        resetCreateImagesState();
+        createErrors.classList.add('d-none');
+        createErrors.innerHTML = '';
+    });
+
+    modalEditEl.addEventListener('shown.bs.modal', function() {
+        initProductEditor('edit_description');
+    });
+
+    modalEditEl.addEventListener('hidden.bs.modal', function() {
+        destroyProductEditor('edit_description');
         formEdit.reset();
         resetEditImageState();
         editErrors.classList.add('d-none');
         editErrors.innerHTML = '';
-    });
-
-    document.getElementById('modalCreateProduct').addEventListener('hidden.bs.modal', function() {
-        formCreate.reset();
-        createImageInput.value = '';
-        createImagePreview.src = '';
-        createImagePreviewContainer.classList.add('d-none');
-        createErrors.classList.add('d-none');
-        createErrors.innerHTML = '';
     });
 
     // Form Create Submit via AJAX
@@ -665,6 +935,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
     formCreate.addEventListener('submit', function(e) {
         e.preventDefault();
+        syncProductEditor('create_description');
         btnSubmitCreate.disabled = true;
         const spinner = btnSubmitCreate.querySelector('.spinner-border');
         spinner.classList.remove('d-none');
@@ -672,6 +943,10 @@ document.addEventListener('DOMContentLoaded', function() {
         createErrors.innerHTML = '';
 
         const formData = new FormData(formCreate);
+        formData.delete('images[]');
+        createSelectedFiles.forEach(file => {
+            formData.append('images[]', file);
+        });
 
         fetch(formCreate.action, {
             method: 'POST',
@@ -689,11 +964,9 @@ document.addEventListener('DOMContentLoaded', function() {
         })
         .then(data => {
             if (data.success) {
-                bootstrap.Modal.getInstance(document.getElementById('modalCreateProduct')).hide();
+                bootstrap.Modal.getInstance(modalCreateEl).hide();
                 formCreate.reset();
-                createImageInput.value = '';
-                createImagePreview.src = '';
-                createImagePreviewContainer.classList.add('d-none');
+                resetCreateImagesState();
                 showNotification(data.message, 'success');
                 fetchProducts();
             }
@@ -722,6 +995,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
     formEdit.addEventListener('submit', function(e) {
         e.preventDefault();
+        syncProductEditor('edit_description');
         btnSubmitEdit.disabled = true;
         const spinner = btnSubmitEdit.querySelector('.spinner-border');
         spinner.classList.remove('d-none');
@@ -729,6 +1003,13 @@ document.addEventListener('DOMContentLoaded', function() {
         editErrors.innerHTML = '';
 
         const formData = new FormData(formEdit);
+        formData.delete('images[]');
+        editNewFiles.forEach(file => {
+            formData.append('images[]', file);
+        });
+        editRemovedImagePaths.forEach(path => {
+            formData.append('removed_images[]', path);
+        });
 
         fetch(formEdit.action, {
             method: 'POST',
@@ -746,7 +1027,7 @@ document.addEventListener('DOMContentLoaded', function() {
         })
         .then(data => {
             if (data.success) {
-                bootstrap.Modal.getInstance(document.getElementById('modalEditProduct')).hide();
+                bootstrap.Modal.getInstance(modalEditEl).hide();
                 formEdit.reset();
                 resetEditImageState();
                 showNotification(data.message, 'success');

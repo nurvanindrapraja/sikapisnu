@@ -72,28 +72,36 @@
                     </div>
 
                     <div class="col-12">
-                        <label for="image" class="form-label fw-bold small text-dark">Ganti Foto Produk (Opsional)</label>
-                        @if($product->image_url)
-                            <div class="mb-2 d-flex align-items-center gap-3" id="currentImageContainer">
-                                <img src="{{ $product->image_url }}" alt="{{ $product->name }}" class="rounded-3 border" style="width: 80px; height: 80px; object-fit: cover;">
-                                <small class="text-muted">Foto saat ini. Pilih file baru di bawah jika ingin menggantinya.</small>
+                        <label for="images" class="form-label fw-bold small text-dark">Tambah Foto Produk <span class="text-muted fw-normal">(Opsional &mdash; Bisa Lebih dari 1 Gambar)</span></label>
+                        @if(count($product->gallery_images) > 0)
+                            <div class="mb-2">
+                                <small class="text-muted d-block mb-1">Foto Tersimpan Saat Ini (centang untuk menghapus):</small>
+                                <div class="d-flex flex-wrap gap-2">
+                                    @foreach($product->gallery_images as $idx => $gImg)
+                                        <div class="border rounded-3 p-2 bg-light text-center" style="width: 112px;">
+                                            <img src="{{ $gImg['url'] }}" alt="{{ $product->name }}" class="rounded-2 mb-1 w-100 object-fit-cover" style="height: 76px;">
+                                            <label class="form-check small m-0 d-inline-flex align-items-center gap-1 text-danger" style="cursor: pointer; font-size: 0.72rem;">
+                                                <input type="checkbox" name="removed_images[]" value="{{ $gImg['path'] }}" class="form-check-input m-0">
+                                                Hapus
+                                            </label>
+                                        </div>
+                                    @endforeach
+                                </div>
                             </div>
                         @endif
-                        <input type="file" id="image" name="image" class="form-control rounded-3" accept="image/*">
-                        <small class="text-muted d-block mt-1" style="font-size: 0.75rem;">Format: JPG, PNG, WEBP. Maksimal 5MB.</small>
+                        <input type="file" id="images" name="images[]" class="form-control rounded-3" accept="image/*" multiple>
+                        <small class="text-muted d-block mt-1" style="font-size: 0.75rem;">Format: JPG, PNG, WEBP. Maksimal 5MB per foto (total hingga 10 foto).</small>
 
                         <!-- Preview Foto Baru -->
                         <div id="imagePreviewContainer" class="mt-2 d-none">
                             <small class="text-muted d-block mb-1">Preview Foto Baru yang Dipilih:</small>
-                            <div class="position-relative d-inline-block border rounded-3 p-1 bg-light">
-                                <img id="imagePreview" src="" alt="Preview Baru" class="rounded-2" style="max-height: 140px; object-fit: contain;">
-                            </div>
+                            <div id="imagePreviewGrid" class="d-flex flex-wrap gap-2"></div>
                         </div>
                     </div>
 
                     <div class="col-12">
-                        <label for="description" class="form-label fw-bold small text-dark">Deskripsi & Rincian Produk</label>
-                        <textarea id="description" name="description" class="form-control rounded-3" rows="5">{{ old('description', $product->description) }}</textarea>
+                        <label for="description" class="form-label fw-bold small text-dark">Deskripsi &amp; Rincian Produk <span class="text-muted fw-normal">(Editor HTML)</span></label>
+                        <textarea id="description" name="description" class="form-control rounded-3" rows="6">{{ old('description', $product->description) }}</textarea>
                     </div>
 
                     <div class="col-12">
@@ -118,31 +126,64 @@
 @endsection
 
 @section('scripts')
+<script src="https://cdn.jsdelivr.net/npm/tinymce@7.6.1/tinymce.min.js" referrerpolicy="origin"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function() {
-    const inputImage = document.getElementById('image');
+    if (typeof window.tinymce !== 'undefined') {
+        window.tinymce.init({
+            selector: '#description',
+            license_key: 'gpl',
+            menubar: false,
+            branding: false,
+            promotion: false,
+            height: 300,
+            plugins: 'lists link table code wordcount',
+            toolbar: 'undo redo | blocks | bold italic underline strikethrough | forecolor backcolor | alignleft aligncenter alignright alignjustify | bullist numlist outdent indent | table link | removeformat | code',
+            toolbar_mode: 'sliding',
+            setup: function (editor) {
+                editor.on('change keyup blur', function () {
+                    editor.save();
+                });
+            }
+        });
+    }
+
+    const inputImages = document.getElementById('images');
     const previewContainer = document.getElementById('imagePreviewContainer');
-    const previewImg = document.getElementById('imagePreview');
+    const previewGrid = document.getElementById('imagePreviewGrid');
     const btnSubmit = document.getElementById('btnSubmitProduct');
 
-    if (inputImage) {
-        inputImage.addEventListener('change', function() {
-            if (this.files && this.files[0]) {
-                const reader = new FileReader();
-                reader.onload = function(e) {
-                    previewImg.src = e.target.result;
-                    previewContainer.classList.remove('d-none');
-                };
-                reader.readAsDataURL(this.files[0]);
+    if (inputImages && previewGrid) {
+        inputImages.addEventListener('change', function() {
+            previewGrid.innerHTML = '';
+            if (this.files && this.files.length > 0) {
+                Array.from(this.files).forEach(function(file) {
+                    const wrap = document.createElement('div');
+                    wrap.className = 'position-relative border rounded-3 p-1 bg-light';
+                    wrap.style.width = '104px';
+                    wrap.style.height = '104px';
+                    const img = document.createElement('img');
+                    img.className = 'rounded-2 w-100 h-100 object-fit-cover';
+                    img.alt = file.name;
+                    const url = URL.createObjectURL(file);
+                    img.src = url;
+                    img.onload = () => URL.revokeObjectURL(url);
+                    wrap.appendChild(img);
+                    previewGrid.appendChild(wrap);
+                });
+                previewContainer.classList.remove('d-none');
             } else {
                 previewContainer.classList.add('d-none');
             }
         });
     }
 
-    const form = inputImage ? inputImage.closest('form') : null;
+    const form = inputImages ? inputImages.closest('form') : null;
     if (form) {
         form.addEventListener('submit', function() {
+            if (typeof window.tinymce !== 'undefined' && window.tinymce.get('description')) {
+                window.tinymce.get('description').save();
+            }
             btnSubmit.disabled = true;
             const spinner = btnSubmit.querySelector('.spinner-border');
             if (spinner) spinner.classList.remove('d-none');

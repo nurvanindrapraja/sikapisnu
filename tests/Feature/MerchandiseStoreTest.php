@@ -850,4 +850,102 @@ class MerchandiseStoreTest extends TestCase
 
         $this->actingAs($bendaharaPacUser)->get(route('admin.products.index'))->assertStatus(403);
     }
+
+    public function test_admin_can_upload_multiple_product_images_and_save_sanitized_html_description(): void
+    {
+        Storage::fake('public');
+
+        $admin = User::factory()->create(['role' => 'admin_kota', 'is_active' => true]);
+
+        $photo1 = UploadedFile::fake()->image('seragam-depan.jpg', 600, 600);
+        $photo2 = UploadedFile::fake()->image('seragam-belakang.png', 600, 600);
+        $photo3 = UploadedFile::fake()->image('seragam-detail.webp', 600, 600);
+
+        $rawHtml = '<p><strong>Seragam Resmi ISNU</strong></p>'
+            .'<ul><li>Bahan American Drill</li><li>Jahitan Rapi</li></ul>'
+            .'<table><thead><tr><th>Ukuran</th><th>LD</th></tr></thead><tbody><tr><td>M</td><td>100 cm</td></tr></tbody></table>'
+            .'<script>alert("xss")</script><a href="javascript:alert(1)" onclick="hack()">Info</a>';
+
+        $storeRes = $this->actingAs($admin)->postJson(route('admin.products.store'), [
+            'name' => 'Seragam Multi Foto Test',
+            'category' => 'seragam',
+            'price' => 210000,
+            'stock' => 40,
+            'weight_grams' => 300,
+            'description' => $rawHtml,
+            'images' => [$photo1, $photo2, $photo3],
+            'is_active' => true,
+        ]);
+
+        $storeRes->assertStatus(200);
+        $storeRes->assertJson(['success' => true]);
+
+        $product = Product::where('name', 'Seragam Multi Foto Test')->firstOrFail();
+
+        $this->assertIsArray($product->images);
+        $this->assertCount(3, $product->images);
+        $this->assertSame($product->images[0], $product->image_path);
+
+        foreach ($product->images as $storedPath) {
+            Storage::disk('public')->assertExists($storedPath);
+        }
+
+        // Pastikan HTML aman tersimpan dan script/event handler dibersihkan
+        $this->assertStringContainsString('<strong>Seragam Resmi ISNU</strong>', (string) $product->description);
+        $this->assertStringContainsString('<ul><li>Bahan American Drill</li><li>Jahitan Rapi</li></ul>', (string) $product->description);
+        $this->assertStringContainsString('<table>', (string) $product->description);
+        $this->assertStringNotContainsString('<script', (string) $product->description);
+        $this->assertStringNotContainsString('onclick', (string) $product->description);
+        $this->assertStringNotContainsString('javascript:', (string) $product->description);
+
+        // Endpoint edit AJAX mengembalikan gallery_images lengkap
+        $editRes = $this->actingAs($admin)->getJson(route('admin.products.edit', $product->id));
+        $editRes->assertStatus(200);
+        $editRes->assertJson(['success' => true]);
+        $editRes->assertJsonCount(3, 'product.gallery_images');
+
+        // Update: hapus foto pertama, tambah 1 foto baru, perbarui HTML deskripsi
+        $removedPath = $product->images[0];
+        $keptPath1 = $product->images[1];
+        $keptPath2 = $product->images[2];
+        $photo4 = UploadedFile::fake()->image('seragam-kerah.jpg', 600, 600);
+
+        $updateRes = $this->actingAs($admin)->postJson(route('admin.products.update', $product->id), [
+            '_method' => 'PUT',
+            'name' => 'Seragam Multi Foto Test Updated',
+            'category' => 'seragam',
+            'price' => 225000,
+            'stock' => 35,
+            'weight_grams' => 320,
+            'description' => '<p><em>Edisi Terbaru</em> dengan bordir komputer.</p>',
+            'removed_images' => [$removedPath],
+            'images' => [$photo4],
+            'is_active' => true,
+        ]);
+
+        $updateRes->assertStatus(200);
+        $updateRes->assertJson(['success' => true]);
+
+        $product->refresh();
+
+        $this->assertCount(3, $product->images);
+        $this->assertNotContains($removedPath, $product->images);
+        $this->assertSame($keptPath1, $product->image_path);
+        $this->assertSame($keptPath1, $product->images[0]);
+        $this->assertSame($keptPath2, $product->images[1]);
+        Storage::disk('public')->assertMissing($removedPath);
+        Storage::disk('public')->assertExists($product->images[2]);
+        $this->assertStringContainsString('<em>Edisi Terbaru</em>', (string) $product->description);
+
+        // Halaman detail toko publik menampilkan galeri multi-foto & deskripsi HTML terformat
+        $showRes = $this->get(route('store.show', $product->slug));
+        $showRes->assertStatus(200);
+        $showRes->assertSee('Seragam Multi Foto Test Updated');
+        $showRes->assertSee('<em>Edisi Terbaru</em>', false);
+        $showRes->assertSee('product-gallery-thumb', false);
+        $showRes->assertSee('1 / 3');
+        foreach ($product->gallery_images as $galleryItem) {
+            $showRes->assertSee($galleryItem['url'], false);
+        }
+    }
 }
