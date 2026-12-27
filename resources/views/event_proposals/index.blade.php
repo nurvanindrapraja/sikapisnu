@@ -203,15 +203,14 @@
 {{-- Modal 1: Form Tambah / Edit Usulan Kegiatan --}}
 <div class="modal fade" id="modalProposalForm" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
-        <div class="modal-content border-0 shadow-lg rounded-4">
+        <form id="proposalForm" class="modal-content border-0 shadow-lg rounded-4">
             <div class="modal-header bg-success text-white border-0 rounded-top-4">
                 <h5 class="modal-title fw-bold" id="modalProposalFormTitle">
                     <i class="bi bi-lightbulb-fill me-2"></i> Ajukan Usulan Kegiatan
                 </h5>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Tutup"></button>
             </div>
-            <form id="proposalForm">
-                <div class="modal-body p-4">
+            <div class="modal-body p-3 p-md-4">
                     <input type="hidden" id="proposalFormId" value="">
 
                     {{-- Identitas Pengusul (Otomatis) --}}
@@ -275,16 +274,16 @@
                         </select>
                     </div>
 
-                    <div class="row g-3 mb-3">
-                        <div class="col-md-4">
+                    <div class="row g-3 mb-3 align-items-end">
+                        <div class="col-lg-4">
                             <label for="inputPlannedDate" class="form-label fw-semibold">Target Tanggal Pelaksanaan <span class="text-muted fw-normal small">(Opsional)</span></label>
                             <input type="date" class="form-control" id="inputPlannedDate" name="planned_date">
                         </div>
-                        <div class="col-md-4">
+                        <div class="col-lg-4">
                             <label for="inputPlannedSchedule" class="form-label fw-semibold">Rencana Waktu Pelaksanaan <span class="text-danger">*</span></label>
                             <input type="text" class="form-control" id="inputPlannedSchedule" name="planned_schedule" maxlength="255" placeholder="Contoh: Sabtu pagi, 09.00–12.00 WIB" required>
                         </div>
-                        <div class="col-md-4">
+                        <div class="col-lg-4">
                             <label for="inputPlannedLocation" class="form-label fw-semibold">Rencana Tempat Pelaksanaan <span class="text-danger">*</span></label>
                             <input type="text" class="form-control" id="inputPlannedLocation" name="planned_location" maxlength="255" placeholder="Contoh: Aula PCNU Kota Surabaya / Zoom" required>
                         </div>
@@ -310,17 +309,16 @@
                     <div id="proposalSubmitProgress" class="progress mt-3 d-none" style="height: 6px;">
                         <div class="progress-bar progress-bar-striped progress-bar-animated bg-success" style="width: 100%"></div>
                     </div>
-                </div>
-                <div class="modal-footer bg-light border-0 rounded-bottom-4">
-                    <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">Batal</button>
-                    <button type="submit" class="btn btn-isnu-primary rounded-pill px-4 fw-bold" id="btnSubmitProposal">
-                        <span class="spinner-border spinner-border-sm d-none me-1" id="spinnerSubmitProposal" role="status" aria-hidden="true"></span>
-                        <i class="bi bi-send-fill me-1" id="iconSubmitProposal"></i>
-                        <span id="textSubmitProposal">Kirim Usulan</span>
-                    </button>
-                </div>
-            </form>
-        </div>
+            </div>
+            <div class="modal-footer bg-light border-0 rounded-bottom-4">
+                <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">Batal</button>
+                <button type="submit" class="btn btn-isnu-primary rounded-pill px-4 fw-bold" id="btnSubmitProposal">
+                    <span class="spinner-border spinner-border-sm d-none me-1" id="spinnerSubmitProposal" role="status" aria-hidden="true"></span>
+                    <i class="bi bi-send-fill me-1" id="iconSubmitProposal"></i>
+                    <span id="textSubmitProposal">Kirim Usulan</span>
+                </button>
+            </div>
+        </form>
     </div>
 </div>
 
@@ -381,15 +379,14 @@
 @if($canApprove)
 <div class="modal fade" id="modalApproveProposal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
-        <div class="modal-content border-0 shadow-lg rounded-4">
+        <form id="approveProposalForm" class="modal-content border-0 shadow-lg rounded-4">
             <div class="modal-header bg-success text-white border-0 rounded-top-4">
                 <h5 class="modal-title fw-bold">
                     <i class="bi bi-patch-check-fill me-2"></i> Jadikan Kegiatan Resmi ISNU
                 </h5>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Tutup"></button>
             </div>
-            <form id="approveProposalForm">
-                <div class="modal-body p-4">
+            <div class="modal-body p-3 p-md-4">
                     <input type="hidden" id="approveProposalId" value="">
 
                     <div class="alert alert-success border-0 rounded-3 small mb-3">
@@ -508,17 +505,16 @@
                     <div id="approveSubmitProgress" class="progress mt-3 d-none" style="height: 6px;">
                         <div class="progress-bar progress-bar-striped progress-bar-animated bg-success" style="width: 100%"></div>
                     </div>
-                </div>
-                <div class="modal-footer bg-light border-0 rounded-bottom-4">
-                    <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">Batal</button>
-                    <button type="submit" class="btn btn-success rounded-pill px-4 fw-bold" id="btnSubmitApprove">
-                        <span class="spinner-border spinner-border-sm d-none me-1" id="spinnerSubmitApprove" role="status"></span>
-                        <i class="bi bi-check2-circle me-1" id="iconSubmitApprove"></i>
-                        <span>Simpan &amp; Jadikan Kegiatan Resmi</span>
-                    </button>
-                </div>
-            </form>
-        </div>
+            </div>
+            <div class="modal-footer bg-light border-0 rounded-bottom-4">
+                <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">Batal</button>
+                <button type="submit" class="btn btn-success rounded-pill px-4 fw-bold" id="btnSubmitApprove">
+                    <span class="spinner-border spinner-border-sm d-none me-1" id="spinnerSubmitApprove" role="status"></span>
+                    <i class="bi bi-check2-circle me-1" id="iconSubmitApprove"></i>
+                    <span>Simpan &amp; Jadikan Kegiatan Resmi</span>
+                </button>
+            </div>
+        </form>
     </div>
 </div>
 
