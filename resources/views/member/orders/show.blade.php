@@ -77,10 +77,38 @@
     .star-rating-select input:checked ~ label {
         color: #f59e0b;
     }
+    @keyframes orderToastSlideIn {
+        from {
+            transform: translateX(120%);
+            opacity: 0;
+        }
+        to {
+            transform: translateX(0);
+            opacity: 1;
+        }
+    }
+    @keyframes orderToastSlideOut {
+        from {
+            transform: translateX(0);
+            opacity: 1;
+        }
+        to {
+            transform: translateX(120%);
+            opacity: 0;
+        }
+    }
+    .order-toast-enter {
+        animation: orderToastSlideIn 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+    }
+    .order-toast-leave {
+        animation: orderToastSlideOut 0.25s ease-in forwards;
+    }
 </style>
 @endsection
 
 @section('content')
+<!-- Popup Slider Notifikasi Ujung Kanan Atas -->
+<div id="orderSlideToastContainer" class="position-fixed top-0 end-0 p-3" style="z-index: 99999; max-width: 380px; width: 100%; pointer-events: none;"></div>
 <div class="mb-4">
     <a href="{{ route('member.orders.index') }}" class="btn btn-sm btn-outline-secondary rounded-pill px-3 mb-2">
         <i class="bi bi-arrow-left me-1"></i> Kembali ke Riwayat Pesanan
@@ -454,8 +482,8 @@
                     
                     <div class="bg-white p-2 px-3 rounded-3 text-dark d-flex justify-content-between align-items-center mb-2">
                         <strong class="fs-5 text-dark" id="accountNumber">2117301763</strong>
-                        <button class="btn btn-sm btn-outline-success rounded-pill py-0 px-2" type="button" onclick="navigator.clipboard.writeText('2117301763'); alert('Nomor rekening disalin!');">
-                            <i class="bi bi-clipboard"></i> Salin
+                        <button class="btn btn-sm btn-outline-success rounded-pill py-0 px-2" type="button" id="btnCopyAccountNumber" data-account-number="2117301763">
+                            <i class="bi bi-clipboard"></i> <span>Salin</span>
                         </button>
                     </div>
                     <small class="text-white-50 d-block">Atas Nama:</small>
@@ -629,8 +657,95 @@
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     const alertContainer = document.getElementById('ajaxAlertContainer');
+    const slideToastContainer = document.getElementById('orderSlideToastContainer');
     const loadingBar = document.getElementById('memberOrderLoadingBar');
     const statusBadge = document.getElementById('memberOrderStatusBadge');
+
+    function showSlideToast(title, message, type = 'success') {
+        if (!slideToastContainer) return;
+        const bgClass = type === 'danger' || type === 'error' ? 'bg-danger text-white' : (type === 'warning' ? 'bg-warning text-dark' : 'bg-success text-white');
+        const iconClass = type === 'danger' || type === 'error' ? 'bi-exclamation-triangle-fill' : 'bi-check-circle-fill';
+        const closeBtnClass = type === 'warning' ? 'btn-close' : 'btn-close btn-close-white';
+
+        const toastEl = document.createElement('div');
+        toastEl.className = `toast show align-items-center border-0 mb-2 shadow-lg rounded-3 order-toast-enter ${bgClass}`;
+        toastEl.style.pointerEvents = 'auto';
+        toastEl.setAttribute('role', 'alert');
+        toastEl.setAttribute('aria-live', 'assertive');
+        toastEl.setAttribute('aria-atomic', 'true');
+        toastEl.innerHTML = `
+            <div class="d-flex">
+                <div class="toast-body d-flex align-items-start gap-2">
+                    <i class="bi ${iconClass} fs-5 lh-sm"></i>
+                    <div>
+                        <strong class="d-block">${title}</strong>
+                        <span class="small">${message}</span>
+                    </div>
+                </div>
+                <button type="button" class="${closeBtnClass} me-2 m-auto" aria-label="Tutup"></button>
+            </div>
+        `;
+
+        const dismiss = () => {
+            if (!toastEl.parentNode) return;
+            toastEl.classList.remove('order-toast-enter');
+            toastEl.classList.add('order-toast-leave');
+            setTimeout(() => toastEl.remove(), 260);
+        };
+
+        toastEl.querySelector('button')?.addEventListener('click', dismiss);
+        slideToastContainer.appendChild(toastEl);
+        setTimeout(dismiss, 3500);
+    }
+
+    // Salin Nomor Rekening dengan Popup Slider Kanan Atas
+    const btnCopyAccount = document.getElementById('btnCopyAccountNumber');
+    if (btnCopyAccount) {
+        btnCopyAccount.addEventListener('click', async function() {
+            const accNumber = this.getAttribute('data-account-number') || '2117301763';
+            let copied = false;
+
+            if (navigator.clipboard && window.isSecureContext) {
+                try {
+                    await navigator.clipboard.writeText(accNumber);
+                    copied = true;
+                } catch (e) {
+                    copied = false;
+                }
+            }
+
+            if (!copied) {
+                const tempInput = document.createElement('textarea');
+                tempInput.value = accNumber;
+                tempInput.style.position = 'fixed';
+                tempInput.style.opacity = '0';
+                document.body.appendChild(tempInput);
+                tempInput.focus();
+                tempInput.select();
+                try {
+                    copied = document.execCommand('copy');
+                } catch (e) {
+                    copied = false;
+                }
+                tempInput.remove();
+            }
+
+            if (copied) {
+                const originalHtml = this.innerHTML;
+                this.innerHTML = '<i class="bi bi-check2"></i> <span>Tersalin</span>';
+                this.classList.remove('btn-outline-success');
+                this.classList.add('btn-success', 'text-white');
+                showSlideToast('Nomor Rekening Disalin!', `Rekening Bank BNI ${accNumber} a.n. Mohammad Taufiq siap ditempel.`, 'success');
+                setTimeout(() => {
+                    this.innerHTML = originalHtml;
+                    this.classList.remove('btn-success', 'text-white');
+                    this.classList.add('btn-outline-success');
+                }, 2000);
+            } else {
+                showSlideToast('Gagal Menyalin', `Silakan salin manual nomor rekening ${accNumber}.`, 'danger');
+            }
+        });
+    }
 
     function showNotification(message, type = 'success') {
         const icon = type === 'success' ? 'bi-check-circle-fill' : 'bi-exclamation-triangle-fill';
