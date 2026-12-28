@@ -3,6 +3,28 @@
 @section('title', 'Kelola Pengurus ISNU')
 @section('header_title', 'Kelola Pengurus ISNU')
 
+@section('styles')
+<style>
+    @media (max-width: 1199.98px) {
+        .btn-tablet-icon {
+            width: 34px;
+            height: 34px;
+            padding: 0 !important;
+            display: inline-flex !important;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50% !important;
+            flex-shrink: 0;
+        }
+        .btn-tablet-icon i {
+            margin: 0 !important;
+            font-size: 0.95rem;
+            line-height: 1;
+        }
+    }
+</style>
+@endsection
+
 @section('content')
 <div class="card border-0 shadow-sm rounded-4 mb-4" x-data="{
     loading: false,

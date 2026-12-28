@@ -66,14 +66,23 @@
                                 </button>
                             </td>
                         @endif
-                        <td class="text-end">
-                            <div class="d-inline-flex gap-1">
-                                <a href="{{ route('admin.anggota.show', $o->id) }}" class="btn btn-sm btn-outline-success rounded-pill px-3">
-                                    <i class="bi bi-eye me-1"></i> {{ auth()->user()->canManageMembersAndOfficers() ? 'Detail & Kelola' : 'Detail' }}
+                        <td class="text-end text-nowrap">
+                            <div class="d-inline-flex align-items-center gap-2">
+                                <a href="{{ route('admin.anggota.show', $o->id) }}"
+                                   class="btn btn-sm btn-outline-success rounded-pill px-xl-3 text-nowrap btn-tablet-icon"
+                                   title="{{ auth()->user()->canManageMembersAndOfficers() ? 'Detail & Kelola' : 'Detail' }}"
+                                   aria-label="{{ auth()->user()->canManageMembersAndOfficers() ? 'Detail & Kelola' : 'Detail' }}">
+                                    <i class="bi bi-eye me-xl-1"></i>
+                                    <span class="d-none d-xl-inline">{{ auth()->user()->canManageMembersAndOfficers() ? 'Detail & Kelola' : 'Detail' }}</span>
                                 </a>
                                 @if(auth()->user()->canManageMembersAndOfficers())
-                                    <button type="button" class="btn btn-sm btn-outline-danger rounded-pill px-3" title="Batalkan Pengurus" onclick="openDemoteModal('{{ route('admin.pengurus.demote', $o->id) }}', '{{ addslashes($o->full_name) }}')">
-                                        <i class="bi bi-x-circle me-1"></i> Batalkan
+                                    <button type="button"
+                                            class="btn btn-sm btn-outline-danger rounded-pill px-xl-3 text-nowrap btn-tablet-icon"
+                                            title="Batalkan Pengurus"
+                                            aria-label="Batalkan Pengurus"
+                                            onclick="openDemoteModal('{{ route('admin.pengurus.demote', $o->id) }}', '{{ addslashes($o->full_name) }}')">
+                                        <i class="bi bi-x-circle me-xl-1"></i>
+                                        <span class="d-none d-xl-inline">Batalkan</span>
                                     </button>
                                 @endif
                             </div>
