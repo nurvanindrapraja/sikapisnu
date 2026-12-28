@@ -443,23 +443,23 @@
                     <h3 class="fw-extrabold text-success mb-0">{{ $order->formatted_grand_total }}</h3>
                 </div>
 
-                <!-- Rekening Tujuan Transfer PC ISNU Surabaya -->
+                <!-- Rekening Tujuan Transfer Bendahara PC ISNU Surabaya -->
                 <div class="p-3 rounded-4 mb-4" style="background: linear-gradient(135deg, #003e21 0%, #006837 100%); color: white;">
                     <div class="d-flex justify-content-between align-items-center mb-2">
-                        <span class="badge bg-warning text-dark fw-bold">Rekening Resmi Kas PC ISNU</span>
+                        <span class="badge bg-warning text-dark fw-bold">Rekening Bendahara PC ISNU</span>
                         <i class="bi bi-bank fs-4 text-warning"></i>
                     </div>
                     <small class="text-white-50 d-block">Bank Tujuan Transfer:</small>
-                    <h5 class="fw-bold text-white mb-2">Bank Syariah Indonesia (BSI)</h5>
+                    <h5 class="fw-bold text-white mb-2">Bank BNI</h5>
                     
                     <div class="bg-white p-2 px-3 rounded-3 text-dark d-flex justify-content-between align-items-center mb-2">
-                        <strong class="fs-5 text-dark" id="accountNumber">7123456789</strong>
-                        <button class="btn btn-sm btn-outline-success rounded-pill py-0 px-2" type="button" onclick="navigator.clipboard.writeText('7123456789'); alert('Nomor rekening disalin!');">
+                        <strong class="fs-5 text-dark" id="accountNumber">2117301763</strong>
+                        <button class="btn btn-sm btn-outline-success rounded-pill py-0 px-2" type="button" onclick="navigator.clipboard.writeText('2117301763'); alert('Nomor rekening disalin!');">
                             <i class="bi bi-clipboard"></i> Salin
                         </button>
                     </div>
                     <small class="text-white-50 d-block">Atas Nama:</small>
-                    <strong class="text-white">PC ISNU KOTA SURABAYA</strong>
+                    <strong class="text-white">Mohammad Taufiq</strong>
                 </div>
 
                 <!-- Info Penolakan Pembayaran Jika Ditolak -->
