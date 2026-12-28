@@ -271,12 +271,12 @@ class ProductOrderController extends Controller
     }
 
     /**
-     * Menghapus data pemesanan merchandise (khusus Super Admin).
+     * Menghapus data pemesanan merchandise (khusus Admin PC ISNU & Super Admin).
      */
     public function destroy(Request $request, int $id): RedirectResponse|JsonResponse
     {
-        if (! auth()->check() || ! auth()->user()->isSuperAdmin()) {
-            abort(403, 'Hanya Super Admin yang berhak menghapus data pemesanan merchandise.');
+        if (! auth()->check() || ! auth()->user()->canDeleteProductOrders()) {
+            abort(403, 'Hanya Admin PC ISNU dan Super Admin yang berhak menghapus data pemesanan merchandise.');
         }
 
         $order = ProductOrder::with(['items.product'])->findOrFail($id);
@@ -310,7 +310,7 @@ class ProductOrderController extends Controller
             AuditLog::record(
                 auth()->id(),
                 'Hapus Pesanan Merchandise',
-                "Super Admin menghapus data pesanan merchandise {$orderNumber} atas nama {$recipientName} ({$formattedTotal})."
+                "Menghapus data pesanan merchandise {$orderNumber} atas nama {$recipientName} ({$formattedTotal})."
             );
         });
 

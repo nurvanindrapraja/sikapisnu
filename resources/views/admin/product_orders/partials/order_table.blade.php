@@ -16,7 +16,7 @@
                     <th class="text-end">Total Tagihan</th>
                     <th class="text-center">Bukti Transfer</th>
                     <th class="text-center">Status Pesanan</th>
-                    <th class="text-center" style="width: {{ auth()->user()->isSuperAdmin() ? '160px' : '120px' }};">Aksi</th>
+                    <th class="text-center" style="width: {{ auth()->user()->canDeleteProductOrders() ? '160px' : '120px' }};">Aksi</th>
                 </tr>
             </thead>
             <tbody>
@@ -72,7 +72,7 @@
                                 <a href="{{ route('admin.product_orders.show', $ord->id) }}" class="btn btn-sm btn-isnu-primary rounded-pill px-3 py-1 fw-semibold" style="font-size: 0.78rem;">
                                     Kelola <i class="bi bi-arrow-right ms-1"></i>
                                 </a>
-                                @if(auth()->user()->isSuperAdmin())
+                                @if(auth()->user()->canDeleteProductOrders())
                                     <button type="button"
                                             class="btn btn-sm btn-outline-danger rounded-pill px-2 py-1 btn-delete-order"
                                             data-id="{{ $ord->id }}"
@@ -150,7 +150,7 @@
                             <a href="{{ route('admin.product_orders.show', $ord->id) }}" class="btn btn-sm btn-isnu-primary rounded-pill px-3 py-1 fw-semibold" style="font-size: 0.78rem;">
                                 Kelola <i class="bi bi-arrow-right ms-1"></i>
                             </a>
-                            @if(auth()->user()->isSuperAdmin())
+                            @if(auth()->user()->canDeleteProductOrders())
                                 <button type="button"
                                         class="btn btn-sm btn-outline-danger rounded-pill px-2 py-1 btn-delete-order"
                                         data-id="{{ $ord->id }}"

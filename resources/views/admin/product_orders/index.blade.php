@@ -189,8 +189,8 @@
     </div>
 </div>
 
-@if(auth()->user()->isSuperAdmin())
-<!-- Modal Konfirmasi Hapus Pesanan Merchandise (Khusus Super Admin) -->
+@if(auth()->user()->canDeleteProductOrders())
+<!-- Modal Konfirmasi Hapus Pesanan Merchandise (Admin PC ISNU & Super Admin) -->
 <div class="modal fade" id="modalConfirmDeleteOrder" tabindex="-1" aria-labelledby="modalConfirmDeleteOrderLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content rounded-4 border-0 shadow">
@@ -360,8 +360,8 @@ document.addEventListener('DOMContentLoaded', function() {
             });
         });
 
-        @if(auth()->user()->isSuperAdmin())
-        // Hapus Pesanan Modal Trigger (Khusus Super Admin)
+        @if(auth()->user()->canDeleteProductOrders())
+        // Hapus Pesanan Modal Trigger (Admin PC ISNU & Super Admin)
         tableContainer.querySelectorAll('.btn-delete-order').forEach(btn => {
             btn.addEventListener('click', function() {
                 const modalEl = document.getElementById('modalConfirmDeleteOrder');
@@ -385,7 +385,7 @@ document.addEventListener('DOMContentLoaded', function() {
         @endif
     }
 
-    @if(auth()->user()->isSuperAdmin())
+    @if(auth()->user()->canDeleteProductOrders())
     const btnExecuteDeleteOrder = document.getElementById('btnExecuteDeleteOrder');
     if (btnExecuteDeleteOrder) {
         btnExecuteDeleteOrder.addEventListener('click', function() {

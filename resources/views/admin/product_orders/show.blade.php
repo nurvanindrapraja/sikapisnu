@@ -21,7 +21,7 @@
                 <span id="orderStatusBadge" class="badge {{ $order->status_badge_class }} rounded-pill px-3 py-2 fw-bold fs-6 shadow-sm">
                     {{ $order->status_label }}
                 </span>
-                @if(auth()->user()->isSuperAdmin())
+                @if(auth()->user()->canDeleteProductOrders())
                     <button type="button"
                             class="btn btn-sm btn-outline-danger rounded-pill px-3 py-2 fw-semibold"
                             data-bs-toggle="modal"
@@ -545,8 +545,8 @@
     </div>
 </div>
 
-@if(auth()->user()->isSuperAdmin())
-<!-- Modal Konfirmasi Hapus Pesanan Merchandise (Khusus Super Admin) -->
+@if(auth()->user()->canDeleteProductOrders())
+<!-- Modal Konfirmasi Hapus Pesanan Merchandise (Admin PC ISNU & Super Admin) -->
 <div class="modal fade" id="modalConfirmDeleteOrderShow" tabindex="-1" aria-labelledby="modalConfirmDeleteOrderShowLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content rounded-4 border-0 shadow">

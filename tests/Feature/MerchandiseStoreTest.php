@@ -731,10 +731,23 @@ class MerchandiseStoreTest extends TestCase
         }
     }
 
-    public function test_only_superadmin_can_delete_merchandise_order(): void
+    public function test_only_admin_pc_and_superadmin_can_delete_merchandise_order(): void
     {
         $superAdmin = User::factory()->create(['role' => 'super_admin', 'is_active' => true]);
         $adminKota = User::factory()->create(['role' => 'admin_kota', 'is_active' => true]);
+        $bendahara = User::factory()->create(['role' => 'member', 'is_active' => true]);
+        $bendaharaMember = $this->createMember($bendahara, [
+            'full_name' => 'Bendahara PC Order Test',
+            'membership_status' => 'pengurus',
+        ]);
+        Position::create([
+            'member_id' => $bendaharaMember->id,
+            'position_title' => 'Bendahara',
+            'level' => 'PC ISNU',
+            'period' => '2026-2030',
+            'is_active' => true,
+        ]);
+
         $buyer = User::factory()->create(['role' => 'member', 'is_active' => true]);
         $this->createMember($buyer);
 
@@ -747,19 +760,19 @@ class MerchandiseStoreTest extends TestCase
             'is_active' => true,
         ]);
 
-        $order = ProductOrder::create([
+        $orderForAdminPc = ProductOrder::create([
             'order_number' => ProductOrder::generateOrderNumber(),
             'user_id' => $buyer->id,
             'total_amount' => 150000,
             'shipping_cost' => 0,
             'grand_total' => 150000,
-            'recipient_name' => 'Pembeli Uji',
+            'recipient_name' => 'Pembeli Uji 1',
             'recipient_phone' => '081234567890',
             'shipping_address' => 'Surabaya',
             'status' => ProductOrder::STATUS_PENDING_PAYMENT,
         ]);
 
-        $order->items()->create([
+        $orderForAdminPc->items()->create([
             'product_id' => $product->id,
             'product_name' => $product->name,
             'price' => $product->price,
@@ -767,30 +780,64 @@ class MerchandiseStoreTest extends TestCase
             'subtotal' => 150000,
         ]);
 
-        // Admin kota sees list without delete button and gets 403 on delete
+        $orderForSuperAdmin = ProductOrder::create([
+            'order_number' => ProductOrder::generateOrderNumber().'B',
+            'user_id' => $buyer->id,
+            'total_amount' => 75000,
+            'shipping_cost' => 0,
+            'grand_total' => 75000,
+            'recipient_name' => 'Pembeli Uji 2',
+            'recipient_phone' => '081234567891',
+            'shipping_address' => 'Surabaya',
+            'status' => ProductOrder::STATUS_PENDING_PAYMENT,
+        ]);
+
+        $orderForSuperAdmin->items()->create([
+            'product_id' => $product->id,
+            'product_name' => $product->name,
+            'price' => $product->price,
+            'quantity' => 1,
+            'subtotal' => 75000,
+        ]);
+
+        // Bendahara tidak melihat tombol hapus dan mendapat 403 saat mencoba hapus pesanan
+        $bendaharaListResponse = $this->actingAs($bendahara)->get(route('admin.product_orders.index'));
+        $bendaharaListResponse->assertStatus(200);
+        $bendaharaListResponse->assertDontSee('btn-delete-order');
+        $bendaharaListResponse->assertDontSee('modalConfirmDeleteOrder');
+
+        $this->actingAs($bendahara)
+            ->deleteJson(route('admin.product_orders.destroy', $orderForAdminPc->id))
+            ->assertStatus(403);
+        $this->assertDatabaseHas('product_orders', ['id' => $orderForAdminPc->id]);
+
+        // Admin PC (admin_kota) melihat tombol hapus & modal dan dapat menghapus via AJAX, mengembalikan stok
         $adminListResponse = $this->actingAs($adminKota)->get(route('admin.product_orders.index'));
         $adminListResponse->assertStatus(200);
-        $adminListResponse->assertDontSee('btn-delete-order');
-        $adminListResponse->assertDontSee('modalConfirmDeleteOrder');
+        $adminListResponse->assertSee('btn-delete-order');
+        $adminListResponse->assertSee('modalConfirmDeleteOrder');
 
-        $this->actingAs($adminKota)
-            ->deleteJson(route('admin.product_orders.destroy', $order->id))
-            ->assertStatus(403);
-        $this->assertDatabaseHas('product_orders', ['id' => $order->id]);
+        $adminDeleteResponse = $this->actingAs($adminKota)
+            ->deleteJson(route('admin.product_orders.destroy', $orderForAdminPc->id));
+        $adminDeleteResponse->assertStatus(200);
+        $adminDeleteResponse->assertJson(['success' => true]);
 
-        // Superadmin sees delete button & modal and can delete via AJAX, restoring stock
+        $this->assertDatabaseMissing('product_orders', ['id' => $orderForAdminPc->id]);
+        $this->assertEquals(10, $product->fresh()->stock);
+
+        // Superadmin juga melihat tombol hapus & modal dan dapat menghapus via AJAX, mengembalikan stok
         $superListResponse = $this->actingAs($superAdmin)->get(route('admin.product_orders.index'));
         $superListResponse->assertStatus(200);
         $superListResponse->assertSee('btn-delete-order');
         $superListResponse->assertSee('modalConfirmDeleteOrder');
 
         $deleteResponse = $this->actingAs($superAdmin)
-            ->deleteJson(route('admin.product_orders.destroy', $order->id));
+            ->deleteJson(route('admin.product_orders.destroy', $orderForSuperAdmin->id));
         $deleteResponse->assertStatus(200);
         $deleteResponse->assertJson(['success' => true]);
 
-        $this->assertDatabaseMissing('product_orders', ['id' => $order->id]);
-        $this->assertEquals(10, $product->fresh()->stock);
+        $this->assertDatabaseMissing('product_orders', ['id' => $orderForSuperAdmin->id]);
+        $this->assertEquals(11, $product->fresh()->stock);
     }
 
     public function test_bendahara_pc_isnu_can_access_and_manage_store_products_while_bendahara_pac_cannot(): void

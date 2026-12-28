@@ -1032,6 +1032,15 @@ class User extends Authenticatable
         return $this->isBendahara();
     }
 
+    /**
+     * Memeriksa apakah user berhak menghapus data pemesanan merchandise.
+     * Hak akses: Admin PC ISNU (admin_kota / admin) dan Super Admin.
+     */
+    public function canDeleteProductOrders(): bool
+    {
+        return $this->isSuperAdmin() || $this->isAdminKota() || $this->role === 'admin';
+    }
+
     public function canManageMember(?Member $member): bool
     {
         if (! $member) {
