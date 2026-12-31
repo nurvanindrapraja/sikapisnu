@@ -635,6 +635,29 @@ class LetterService
             }
         }
 
+        if ($letter->isUndanganVip()) {
+            $vipLogoPath = public_path('images/logo_isnu.png');
+            if (! file_exists($vipLogoPath)) {
+                $vipLogoPath = public_path('images/kop_logo_isnu.jpeg');
+            }
+            $vipLogoExt = pathinfo($vipLogoPath, PATHINFO_EXTENSION) === 'png' ? 'png' : 'jpeg';
+            $vipLogoBase64 = file_exists($vipLogoPath) ? base64_encode((string) file_get_contents($vipLogoPath)) : null;
+
+            $pdf = Pdf::loadView('admin.letters.pdf_vip', [
+                'letter' => $letter,
+                'secSigBase64' => $secSigBase64,
+                'chairSigBase64' => $chairSigBase64,
+                'stampBase64' => $stampBase64,
+                'verificationQrBase64' => $verificationQrBase64,
+                'secQrBase64' => $secQrBase64,
+                'chairQrBase64' => $chairQrBase64,
+                'vipLogoBase64' => $vipLogoBase64,
+                'vipLogoExt' => $vipLogoExt,
+            ])->setPaper('a5', 'landscape');
+
+            return $pdf->output();
+        }
+
         $logoPath = public_path('images/kop_logo_isnu.jpeg');
         $kopLogoBase64 = file_exists($logoPath) ? base64_encode((string) file_get_contents($logoPath)) : null;
 

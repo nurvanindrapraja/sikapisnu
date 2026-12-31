@@ -163,7 +163,12 @@ class LetterController extends Controller
         $year = (string) $today->year;
 
         $type = $request->query('type', Letter::TYPE_SURAT_BIASA);
-        if (! in_array($type, [Letter::TYPE_SURAT_BIASA, Letter::TYPE_SURAT_MANDAT, Letter::TYPE_SURAT_REKOMENDASI], true)) {
+        if (! in_array($type, [
+            Letter::TYPE_SURAT_BIASA,
+            Letter::TYPE_SURAT_MANDAT,
+            Letter::TYPE_SURAT_REKOMENDASI,
+            Letter::TYPE_UNDANGAN_VIP,
+        ], true)) {
             $type = Letter::TYPE_SURAT_BIASA;
         }
 
@@ -226,7 +231,7 @@ class LetterController extends Controller
         }
 
         $validated = $request->validate([
-            'letter_type' => 'nullable|in:surat_biasa,surat_mandat,surat_rekomendasi',
+            'letter_type' => 'nullable|in:surat_biasa,surat_mandat,surat_rekomendasi,surat_undangan_vip',
             'level' => 'required|in:PC ISNU,PAC ISNU',
             'pac_id' => 'nullable|required_if:level,PAC ISNU|exists:pac,id',
             'letter_number' => 'required|string|max:100',
@@ -257,6 +262,8 @@ class LetterController extends Controller
                 $perihal = 'Surat Mandat'.(! empty($validated['kegiatan']) ? ': '.$validated['kegiatan'] : '');
             } elseif ($letterType === Letter::TYPE_SURAT_REKOMENDASI) {
                 $perihal = 'Surat Rekomendasi';
+            } elseif ($letterType === Letter::TYPE_UNDANGAN_VIP) {
+                $perihal = 'Undangan Kehormatan (VIP)';
             } else {
                 $perihal = 'Surat Resmi';
             }
@@ -268,6 +275,8 @@ class LetterController extends Controller
                 $tujuanSurat = 'Penerima Mandat';
             } elseif ($letterType === Letter::TYPE_SURAT_REKOMENDASI) {
                 $tujuanSurat = 'Penerima Rekomendasi';
+            } elseif ($letterType === Letter::TYPE_UNDANGAN_VIP) {
+                $tujuanSurat = 'Tamu Undangan VIP';
             } else {
                 $tujuanSurat = '-';
             }
@@ -386,6 +395,8 @@ class LetterController extends Controller
                 $letter->perihal = 'Surat Mandat'.(! empty($letter->kegiatan) ? ': '.$letter->kegiatan : '');
             } elseif ($letter->letter_type === Letter::TYPE_SURAT_REKOMENDASI) {
                 $letter->perihal = 'Surat Rekomendasi';
+            } elseif ($letter->letter_type === Letter::TYPE_UNDANGAN_VIP) {
+                $letter->perihal = 'Undangan Kehormatan (VIP)';
             } else {
                 $letter->perihal = 'Surat Resmi';
             }
@@ -396,6 +407,8 @@ class LetterController extends Controller
                 $letter->tujuan_surat = 'Penerima Mandat';
             } elseif ($letter->letter_type === Letter::TYPE_SURAT_REKOMENDASI) {
                 $letter->tujuan_surat = 'Penerima Rekomendasi';
+            } elseif ($letter->letter_type === Letter::TYPE_UNDANGAN_VIP) {
+                $letter->tujuan_surat = 'Tamu Undangan VIP';
             } else {
                 $letter->tujuan_surat = '-';
             }
@@ -509,7 +522,7 @@ class LetterController extends Controller
         }
 
         $validated = $request->validate([
-            'letter_type' => 'nullable|in:surat_biasa,surat_mandat,surat_rekomendasi',
+            'letter_type' => 'nullable|in:surat_biasa,surat_mandat,surat_rekomendasi,surat_undangan_vip',
             'level' => 'required|in:PC ISNU,PAC ISNU',
             'pac_id' => 'nullable|required_if:level,PAC ISNU|exists:pac,id',
             'letter_number' => 'required|string|max:100',
@@ -542,6 +555,8 @@ class LetterController extends Controller
                 $perihal = 'Surat Mandat'.(! empty($validated['kegiatan']) ? ': '.$validated['kegiatan'] : '');
             } elseif ($letterType === Letter::TYPE_SURAT_REKOMENDASI) {
                 $perihal = 'Surat Rekomendasi';
+            } elseif ($letterType === Letter::TYPE_UNDANGAN_VIP) {
+                $perihal = 'Undangan Kehormatan (VIP)';
             } else {
                 $perihal = $letter->perihal ?: 'Surat Resmi';
             }
@@ -563,7 +578,7 @@ class LetterController extends Controller
             'tanggal_pelaksanaan' => $validated['tanggal_pelaksanaan'] ?? null,
             'lokasi_pelaksanaan' => $validated['lokasi_pelaksanaan'] ?? null,
             'kota_asal' => $validated['kota_asal'] ?? 'Surabaya',
-            'tujuan_surat' => ($validated['tujuan_surat'] ?? null) ?: ($letterType === Letter::TYPE_SURAT_MANDAT ? 'Penerima Mandat' : ($letterType === Letter::TYPE_SURAT_REKOMENDASI ? 'Penerima Rekomendasi' : '-')),
+            'tujuan_surat' => ($validated['tujuan_surat'] ?? null) ?: ($letterType === Letter::TYPE_SURAT_MANDAT ? 'Penerima Mandat' : ($letterType === Letter::TYPE_SURAT_REKOMENDASI ? 'Penerima Rekomendasi' : ($letterType === Letter::TYPE_UNDANGAN_VIP ? 'Tamu Undangan VIP' : '-'))),
             'kota_tujuan' => ($validated['kota_tujuan'] ?? null) ?: 'Surabaya',
             'isi_surat' => $validated['isi_surat'],
         ]);

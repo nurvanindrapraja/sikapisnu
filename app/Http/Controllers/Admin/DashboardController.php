@@ -221,6 +221,7 @@ class DashboardController extends Controller
         })->count();
         $letterTypeMandat = (clone $letterBase)->where('letter_type', Letter::TYPE_SURAT_MANDAT)->count();
         $letterTypeRekom = (clone $letterBase)->where('letter_type', Letter::TYPE_SURAT_REKOMENDASI)->count();
+        $letterTypeVip = (clone $letterBase)->where('letter_type', Letter::TYPE_UNDANGAN_VIP)->count();
 
         $lettersPerMonth = array_fill_keys($monthKeys, 0);
         $recentSixMonthLetters = (clone $letterBase)
@@ -259,6 +260,7 @@ class DashboardController extends Controller
                 'biasa' => $letterTypeBiasa,
                 'mandat' => $letterTypeMandat,
                 'rekomendasi' => $letterTypeRekom,
+                'undangan_vip' => $letterTypeVip,
             ],
             'recent_letters' => $recentLetters,
             'chart' => [

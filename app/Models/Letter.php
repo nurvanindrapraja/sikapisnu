@@ -31,6 +31,8 @@ class Letter extends Model
 
     public const TYPE_SURAT_REKOMENDASI = 'surat_rekomendasi';
 
+    public const TYPE_UNDANGAN_VIP = 'surat_undangan_vip';
+
     public const LEVEL_PC = 'PC ISNU';
 
     public const LEVEL_PAC = 'PAC ISNU';
@@ -212,6 +214,11 @@ class Letter extends Model
         return $this->letter_type === self::TYPE_SURAT_REKOMENDASI;
     }
 
+    public function isUndanganVip(): bool
+    {
+        return $this->letter_type === self::TYPE_UNDANGAN_VIP;
+    }
+
     public function isBiasa(): bool
     {
         return $this->letter_type === self::TYPE_SURAT_BIASA || empty($this->letter_type);
@@ -222,6 +229,7 @@ class Letter extends Model
         return match ($this->letter_type) {
             self::TYPE_SURAT_MANDAT => 'Surat Mandat',
             self::TYPE_SURAT_REKOMENDASI => 'Surat Rekomendasi',
+            self::TYPE_UNDANGAN_VIP => 'Surat Undangan VIP',
             default => 'Surat Biasa / Dinas',
         };
     }
@@ -231,6 +239,7 @@ class Letter extends Model
         return match ($this->letter_type) {
             self::TYPE_SURAT_MANDAT => 'badge bg-primary-subtle text-primary border border-primary-subtle',
             self::TYPE_SURAT_REKOMENDASI => 'badge bg-warning-subtle text-warning-emphasis border border-warning-subtle',
+            self::TYPE_UNDANGAN_VIP => 'badge bg-dark text-warning border border-warning',
             default => 'badge bg-success-subtle text-success border border-success-subtle',
         };
     }

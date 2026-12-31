@@ -108,7 +108,15 @@
         <div class="col-lg-8">
             <div class="card border-0 shadow-sm rounded-4 mb-4">
                 <div class="card-body p-4 p-md-5">
-                    
+                    @if($letter->isUndanganVip())
+                        <style>
+                            .letter-preview-body table { width: 100%; margin: 8px 0; border-collapse: collapse; }
+                            .letter-preview-body table.table-bordered, .letter-preview-body table[border="1"] { border: 1px solid #333; }
+                            .letter-preview-body table.table-bordered th, .letter-preview-body table.table-bordered td, .letter-preview-body table[border="1"] th, .letter-preview-body table[border="1"] td { border: 1px solid #333; padding: 4px 8px; }
+                            .letter-preview-body table.table-borderless td, .letter-preview-body table[border="0"] td, .letter-preview-body table:not(.table-bordered):not([border="1"]) td { border: none; padding: 2px 6px; vertical-align: top; }
+                        </style>
+                        @include('admin.letters.partials.vip_preview_body', ['letter' => $letter])
+                    @else
                     <!-- Kop Preview Persis Gambar Template -->
                     <div class="d-flex align-items-center mb-4 overflow-hidden shadow-sm" style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px;">
                         <!-- Logo ISNU -->
@@ -389,6 +397,7 @@
                             Dari Kontemplasi Menjadi Aksi [] Menyapa Semua [] Merangkul Umat [] Menanam untuk Bangsa
                         </div>
                     </div>
+                    @endif
 
                 </div>
             </div>

@@ -148,6 +148,7 @@
                             <option value="surat_biasa">Surat Dinas / Biasa</option>
                             <option value="surat_mandat">Surat Mandat</option>
                             <option value="surat_rekomendasi">Surat Rekomendasi</option>
+                            <option value="surat_undangan_vip">Surat Undangan VIP (A5 Landscape)</option>
                         </select>
                     </div>
                 </div>
@@ -173,7 +174,7 @@
 
     <!-- Modal Pemilihan Jenis Surat -->
     <div class="modal fade" id="chooseLetterTypeModal" tabindex="-1" aria-labelledby="chooseLetterTypeModalLabel" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-dialog modal-dialog-centered modal-xl">
             <div class="modal-content border-0 rounded-4 shadow-lg overflow-hidden">
                 <div class="modal-header border-bottom py-3 px-4 bg-light">
                     <div>
@@ -187,7 +188,7 @@
                 <div class="modal-body p-4">
                     <div class="row g-3">
                         <!-- Pilihan 1: Surat Dinas / Biasa -->
-                        <div class="col-md-4">
+                        <div class="col-md-6 col-lg-3">
                             <div class="card h-100 border rounded-4 p-3 hover-shadow transition-all d-flex flex-column justify-content-between text-start" style="border-color: #dee2e6;">
                                 <div>
                                     <div class="d-flex align-items-center justify-content-between mb-3">
@@ -208,7 +209,7 @@
                         </div>
 
                         <!-- Pilihan 2: Surat Mandat -->
-                        <div class="col-md-4">
+                        <div class="col-md-6 col-lg-3">
                             <div class="card h-100 border rounded-4 p-3 hover-shadow transition-all d-flex flex-column justify-content-between text-start" style="border-color: #dee2e6;">
                                 <div>
                                     <div class="d-flex align-items-center justify-content-between mb-3">
@@ -229,7 +230,7 @@
                         </div>
 
                         <!-- Pilihan 3: Surat Rekomendasi -->
-                        <div class="col-md-4">
+                        <div class="col-md-6 col-lg-3">
                             <div class="card h-100 border rounded-4 p-3 hover-shadow transition-all d-flex flex-column justify-content-between text-start" style="border-color: #dee2e6;">
                                 <div>
                                     <div class="d-flex align-items-center justify-content-between mb-3">
@@ -245,6 +246,27 @@
                                 </div>
                                 <a href="{{ route('admin.letters.create', ['type' => 'surat_rekomendasi']) }}" class="btn btn-outline-warning rounded-pill w-100 fw-semibold btn-sm py-2">
                                     Pilih Rekomendasi <i class="bi bi-arrow-right ms-1"></i>
+                                </a>
+                            </div>
+                        </div>
+
+                        <!-- Pilihan 4: Surat Undangan VIP (A5 Landscape) -->
+                        <div class="col-md-6 col-lg-3">
+                            <div class="card h-100 border rounded-4 p-3 hover-shadow transition-all d-flex flex-column justify-content-between text-start" style="border-color: #c9a227;">
+                                <div>
+                                    <div class="d-flex align-items-center justify-content-between mb-3">
+                                        <div class="p-3 bg-dark text-warning rounded-3">
+                                            <i class="bi bi-envelope-paper-heart-fill fs-3"></i>
+                                        </div>
+                                        <span class="badge bg-dark text-warning border border-warning small rounded-pill">A5 Landscape</span>
+                                    </div>
+                                    <h6 class="fw-bold text-dark mb-2">Surat Undangan VIP</h6>
+                                    <p class="text-muted small mb-3" style="font-size: 0.8rem; line-height: 1.45;">
+                                        Undangan kehormatan format A5 landscape berbingkai elegan dengan logo ISNU di tengah atas, dilengkapi E-TTD digital &amp; QR verifikasi.
+                                    </p>
+                                </div>
+                                <a href="{{ route('admin.letters.create', ['type' => 'surat_undangan_vip']) }}" class="btn btn-dark text-warning rounded-pill w-100 fw-semibold btn-sm py-2">
+                                    Pilih Undangan VIP <i class="bi bi-arrow-right ms-1"></i>
                                 </a>
                             </div>
                         </div>

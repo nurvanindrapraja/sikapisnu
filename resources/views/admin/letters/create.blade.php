@@ -127,7 +127,7 @@
                             </label>
                             <div class="row g-3">
                                 <!-- Surat Biasa / Dinas -->
-                                <div class="col-md-4">
+                                <div class="col-md-6 col-xl-3">
                                     <div class="card h-100 border p-3 rounded-4 transition-all"
                                          style="cursor: pointer;"
                                          :class="letterType === 'surat_biasa' ? 'border-success bg-success-subtle shadow-sm' : 'bg-white shadow-none'"
@@ -137,18 +137,18 @@
                                                 <i class="bi bi-file-earmark-text-fill fs-5"></i>
                                             </div>
                                             <div>
-                                                <div class="fw-bold text-dark" style="font-size: 0.95rem;">Surat Dinas / Biasa</div>
+                                                <div class="fw-bold text-dark" style="font-size: 0.9rem;">Surat Dinas / Biasa</div>
                                                 <span class="badge bg-success-subtle text-success small">Format Baku Umum</span>
                                             </div>
                                         </div>
-                                        <p class="text-muted small mb-0" style="font-size: 0.78rem;">
+                                        <p class="text-muted small mb-0" style="font-size: 0.76rem;">
                                             Undangan, permohonan narasumber, audiensi, atau surat keluar berkop dan perihal.
                                         </p>
                                     </div>
                                 </div>
 
                                 <!-- Surat Mandat -->
-                                <div class="col-md-4">
+                                <div class="col-md-6 col-xl-3">
                                     <div class="card h-100 border p-3 rounded-4 transition-all"
                                          style="cursor: pointer;"
                                          :class="letterType === 'surat_mandat' ? 'border-primary bg-primary-subtle shadow-sm' : 'bg-white shadow-none'"
@@ -158,18 +158,18 @@
                                                 <i class="bi bi-award-fill fs-5"></i>
                                             </div>
                                             <div>
-                                                <div class="fw-bold text-dark" style="font-size: 0.95rem;">Surat Mandat</div>
+                                                <div class="fw-bold text-dark" style="font-size: 0.9rem;">Surat Mandat</div>
                                                 <span class="badge bg-primary-subtle text-primary small">Delegasi & Penugasan</span>
                                             </div>
                                         </div>
-                                        <p class="text-muted small mb-0" style="font-size: 0.78rem;">
+                                        <p class="text-muted small mb-0" style="font-size: 0.76rem;">
                                             Mandat delegasi resmi PC ISNU kepada anggota/pengurus untuk mengikuti kegiatan.
                                         </p>
                                     </div>
                                 </div>
 
                                 <!-- Surat Rekomendasi -->
-                                <div class="col-md-4">
+                                <div class="col-md-6 col-xl-3">
                                     <div class="card h-100 border p-3 rounded-4 transition-all"
                                          style="cursor: pointer;"
                                          :class="letterType === 'surat_rekomendasi' ? 'border-warning bg-warning-subtle shadow-sm' : 'bg-white shadow-none'"
@@ -179,17 +179,45 @@
                                                 <i class="bi bi-patch-check-fill fs-5"></i>
                                             </div>
                                             <div>
-                                                <div class="fw-bold text-dark" style="font-size: 0.95rem;">Surat Rekomendasi</div>
+                                                <div class="fw-bold text-dark" style="font-size: 0.9rem;">Surat Rekomendasi</div>
                                                 <span class="badge bg-warning-subtle text-warning-emphasis small">Rekomendasi Resmi</span>
                                             </div>
                                         </div>
-                                        <p class="text-muted small mb-0" style="font-size: 0.78rem;">
+                                        <p class="text-muted small mb-0" style="font-size: 0.76rem;">
                                             Rekomendasi resmi organisasi untuk beasiswa, pelantikan, kerja, atau studi lanjut.
+                                        </p>
+                                    </div>
+                                </div>
+
+                                <!-- Surat Undangan VIP (A5 Landscape) -->
+                                <div class="col-md-6 col-xl-3">
+                                    <div class="card h-100 border p-3 rounded-4 transition-all"
+                                         style="cursor: pointer;"
+                                         :class="letterType === 'surat_undangan_vip' ? 'border-dark bg-warning-subtle shadow-sm' : 'bg-white shadow-none'"
+                                         @click="letterType = 'surat_undangan_vip'">
+                                        <div class="d-flex align-items-center gap-2 mb-2">
+                                            <div class="p-2 rounded-3" :class="letterType === 'surat_undangan_vip' ? 'bg-dark text-warning' : 'bg-light text-dark'">
+                                                <i class="bi bi-envelope-paper-heart-fill fs-5"></i>
+                                            </div>
+                                            <div>
+                                                <div class="fw-bold text-dark" style="font-size: 0.9rem;">Undangan VIP</div>
+                                                <span class="badge bg-dark text-warning small">A5 Landscape</span>
+                                            </div>
+                                        </div>
+                                        <p class="text-muted small mb-0" style="font-size: 0.76rem;">
+                                            Undangan kehormatan A5 landscape dengan logo ISNU di tengah atas &amp; E-TTD digital.
                                         </p>
                                     </div>
                                 </div>
                             </div>
                             <input type="hidden" name="letter_type" :value="letterType">
+
+                            <div class="alert alert-success border-0 rounded-3 py-2 px-3 small mt-3 mb-0 d-flex align-items-center gap-2" x-show="letterType === 'surat_undangan_vip'" x-cloak>
+                                <i class="bi bi-aspect-ratio-fill fs-5 text-success"></i>
+                                <div>
+                                    <strong>Format Cetak Khusus Undangan VIP:</strong> Kertas <strong>A5 Landscape (210 &times; 148 mm)</strong> dengan <strong>Logo ISNU di tengah atas</strong> dan bingkai resmi hijau-emas. Gunakan isi yang ringkas agar tampil rapi dalam 1 halaman A5 landscape.
+                                </div>
+                            </div>
                         </div>
 
                         <h5 class="fw-bold text-success border-bottom pb-2 mb-3">
@@ -304,15 +332,16 @@
                             </div>
                         </div>
 
-                        <!-- Perihal (Untuk Surat Biasa dan Surat Rekomendasi) -->
+                        <!-- Perihal (Untuk Surat Biasa, Surat Rekomendasi, dan Undangan VIP) -->
                         <div class="mb-3" x-show="letterType !== 'surat_mandat'">
                             <label class="form-label fw-semibold small">
                                 <span x-show="letterType === 'surat_biasa'">Perihal / Hal Surat <span class="text-danger">*</span></span>
                                 <span x-show="letterType === 'surat_rekomendasi'">Perihal / Keperluan Rekomendasi <span class="text-danger">*</span></span>
+                                <span x-show="letterType === 'surat_undangan_vip'">Perihal / Nama Acara Undangan VIP <span class="text-danger">*</span></span>
                             </label>
                             <input type="text" name="perihal" class="form-control @error('perihal') is-invalid @enderror" 
                                    value="{{ old('perihal') }}" 
-                                   :placeholder="letterType === 'surat_rekomendasi' ? 'Contoh: Rekomendasi Beasiswa Studi Lanjut S3 Universitas Airlangga' : 'Contoh: Undangan Rapat Kerja Cabang II PC ISNU Surabaya'">
+                                   :placeholder="letterType === 'surat_rekomendasi' ? 'Contoh: Rekomendasi Beasiswa Studi Lanjut S3 Universitas Airlangga' : (letterType === 'surat_undangan_vip' ? 'Contoh: Undangan Pelantikan & Halal Bihalal PC ISNU Kota Surabaya' : 'Contoh: Undangan Rapat Kerja Cabang II PC ISNU Surabaya')">
                         </div>
 
                         <!-- Form Khusus: Informasi Kegiatan Surat Mandat -->
@@ -340,17 +369,19 @@
                             </div>
                         </div>
 
-                        <!-- Form Khusus: Penerima / Tujuan Surat (Hanya untuk Surat Biasa) -->
-                        <div x-show="letterType === 'surat_biasa'">
+                        <!-- Form Khusus: Penerima / Tujuan Surat (Surat Biasa & Undangan VIP) -->
+                        <div x-show="letterType === 'surat_biasa' || letterType === 'surat_undangan_vip'">
                             <h5 class="fw-bold text-success border-bottom pb-2 mt-4 mb-3">
-                                <i class="bi bi-geo-alt me-2"></i>Penerima / Tujuan Surat
+                                <i class="bi bi-geo-alt me-2"></i>
+                                <span x-show="letterType === 'surat_biasa'">Penerima / Tujuan Surat</span>
+                                <span x-show="letterType === 'surat_undangan_vip'">Penerima / Tamu Undangan VIP</span>
                             </h5>
 
                             <div class="row g-3 mb-3">
                                 <div class="col-md-7">
                                     <label class="form-label fw-semibold small">Tujuan Surat (Kepada Yth.) <span class="text-danger">*</span></label>
                                     <input type="text" name="tujuan_surat" class="form-control @error('tujuan_surat') is-invalid @enderror" 
-                                           value="{{ old('tujuan_surat') }}" placeholder="Contoh: Ketua Pimpinan Wilayah ISNU Jawa Timur">
+                                           value="{{ old('tujuan_surat') }}" :placeholder="letterType === 'surat_undangan_vip' ? 'Contoh: Bapak Walikota Surabaya / KH. ...' : 'Contoh: Ketua Pimpinan Wilayah ISNU Jawa Timur'">
                                 </div>
                                 <div class="col-md-5">
                                     <label class="form-label fw-semibold small">Kota / Lokasi Tujuan <span class="text-danger">*</span></label>
@@ -402,6 +433,7 @@
                             <span x-show="letterType === 'surat_biasa'"><i class="bi bi-body-text me-2"></i>Isi Surat</span>
                             <span x-show="letterType === 'surat_mandat'"><i class="bi bi-people me-2"></i>Daftar Penerima Mandat (Anggota / Pengurus)</span>
                             <span x-show="letterType === 'surat_rekomendasi'"><i class="bi bi-person-lines-fill me-2"></i>Identitas yang Direkomendasikan &amp; Keterangan Rekomendasi</span>
+                            <span x-show="letterType === 'surat_undangan_vip'"><i class="bi bi-envelope-paper-heart me-2"></i>Isi Undangan VIP (Format A5 Landscape)</span>
                         </h5>
 
                         <div class="mb-4">
@@ -411,6 +443,7 @@
                                     <span x-show="letterType === 'surat_biasa'">Teks Isi Surat (Editor HTML) <span class="text-danger">*</span></span>
                                     <span x-show="letterType === 'surat_mandat'">Daftar Nama yang Dimandatkan (Tabel/Teks) <span class="text-danger">*</span></span>
                                     <span x-show="letterType === 'surat_rekomendasi'">Teks Isi Rekomendasi &amp; Biodata <span class="text-danger">*</span></span>
+                                    <span x-show="letterType === 'surat_undangan_vip'">Teks Isi Undangan VIP (Editor HTML) <span class="text-danger">*</span></span>
                                 </label>
                                 
                                 <div class="d-flex flex-wrap align-items-center gap-1">
@@ -422,6 +455,15 @@
                                         <ul class="dropdown-menu dropdown-menu-end shadow border-0 rounded-3 p-2" style="min-width: 280px;">
                                             <li>
                                                 <h6 class="dropdown-header text-uppercase small fw-bold text-muted px-2 py-1">Pilihan Format Baku</h6>
+                                            </li>
+                                            <li>
+                                                <button type="button" class="dropdown-item rounded-2 py-2 d-flex align-items-center gap-2" onclick="insertPredefinedTable('undangan_vip')">
+                                                    <i class="bi bi-envelope-paper-heart text-success fs-5"></i>
+                                                    <div>
+                                                        <div class="fw-semibold text-dark">Template Isi Undangan VIP</div>
+                                                        <small class="text-muted d-block">Format ringkas A5: pengantar, waktu, tempat, penutup</small>
+                                                    </div>
+                                                </button>
                                             </li>
                                             <li>
                                                 <button type="button" class="dropdown-item rounded-2 py-2 d-flex align-items-center gap-2" onclick="insertPredefinedTable('mandat')">
@@ -994,6 +1036,16 @@
                 '<tr><td style="padding: 4px 8px; border: none; vertical-align: top;">Jabatan / Instansi</td><td style="padding: 4px 8px; border: none; vertical-align: top;">:</td><td style="padding: 4px 8px; border: none; vertical-align: top;">Dosen UIN Sunan Ampel Surabaya</td></tr>' +
                 '<tr><td style="padding: 4px 8px; border: none; vertical-align: top;">Alamat Domisili</td><td style="padding: 4px 8px; border: none; vertical-align: top;">:</td><td style="padding: 4px 8px; border: none; vertical-align: top;">Jl. Jemursari No. 45, Wonocolo, Surabaya</td></tr>' +
                 '</tbody></table><p><br></p>';
+        } else if (type === 'undangan_vip') {
+            html = '<p>Dengan memohon rahmat dan ridho Allah SWT, kami mengharap dengan hormat kehadiran Bapak/Ibu/Saudara pada acara yang insyaAllah akan dilaksanakan pada:</p>' +
+                '<table class="table-borderless" border="0" style="width: 100%; border-collapse: collapse; border: none; margin: 6px 0;">' +
+                '<tbody>' +
+                '<tr><td style="width: 120px; padding: 2px 6px; border: none; vertical-align: top;">Hari / Tanggal</td><td style="width: 16px; padding: 2px 6px; border: none; vertical-align: top;">:</td><td style="padding: 2px 6px; border: none; vertical-align: top;"><strong>Sabtu, 14 November 2026</strong></td></tr>' +
+                '<tr><td style="padding: 2px 6px; border: none; vertical-align: top;">Waktu</td><td style="padding: 2px 6px; border: none; vertical-align: top;">:</td><td style="padding: 2px 6px; border: none; vertical-align: top;">09.00 WIB - Selesai</td></tr>' +
+                '<tr><td style="padding: 2px 6px; border: none; vertical-align: top;">Tempat</td><td style="padding: 2px 6px; border: none; vertical-align: top;">:</td><td style="padding: 2px 6px; border: none; vertical-align: top;">Gedung PCNU Kota Surabaya, Jl. Bubutan VI/2</td></tr>' +
+                '<tr><td style="padding: 2px 6px; border: none; vertical-align: top;">Acara</td><td style="padding: 2px 6px; border: none; vertical-align: top;">:</td><td style="padding: 2px 6px; border: none; vertical-align: top;">Pelantikan &amp; Rapat Kerja PC ISNU Kota Surabaya</td></tr>' +
+                '</tbody></table>' +
+                '<p>Demikian undangan kehormatan ini kami sampaikan. Atas perhatian dan kehadiran Bapak/Ibu/Saudara, kami haturkan terima kasih.</p>';
         } else if (type === 'borderless') {
             html = '<table class="table-borderless" border="0" style="width: 100%; border-collapse: collapse; border: none; margin: 12px 0;">' +
                 '<tbody>' +

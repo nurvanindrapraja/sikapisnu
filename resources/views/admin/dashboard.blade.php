@@ -283,6 +283,7 @@
                     <span class="badge bg-success-subtle text-success">Dinas: {{ $letterReport['by_type']['biasa'] }}</span>
                     <span class="badge bg-primary-subtle text-primary">Mandat: {{ $letterReport['by_type']['mandat'] }}</span>
                     <span class="badge bg-warning-subtle text-warning-emphasis">Rekom: {{ $letterReport['by_type']['rekomendasi'] }}</span>
+                    <span class="badge bg-dark text-warning">VIP: {{ $letterReport['by_type']['undangan_vip'] ?? 0 }}</span>
                 </div>
             </div>
             <div class="row g-3 align-items-center">

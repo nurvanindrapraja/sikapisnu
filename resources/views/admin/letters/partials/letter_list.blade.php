@@ -48,6 +48,11 @@
                             @endif
                         @elseif($item->isRekomendasi())
                             <div class="fw-semibold text-dark"><i class="bi bi-patch-check me-1 text-warning"></i>Rekomendasi Resmi PC ISNU</div>
+                        @elseif($item->isUndanganVip())
+                            <div class="fw-semibold text-dark"><i class="bi bi-envelope-paper-heart me-1 text-success"></i>{{ $item->tujuan_surat }}</div>
+                            <div class="text-muted small">
+                                <i class="bi bi-aspect-ratio me-1"></i>A5 Landscape &bull; Tujuan: {{ $item->kota_tujuan ?? 'Surabaya' }}
+                            </div>
                         @else
                             <div class="fw-semibold text-dark">{{ $item->tujuan_surat }}</div>
                             <div class="text-muted small">
@@ -198,6 +203,9 @@
                                 @endif
                             @elseif($item->isRekomendasi())
                                 <div class="fw-semibold text-dark">Rekomendasi Resmi PC ISNU</div>
+                            @elseif($item->isUndanganVip())
+                                <div class="fw-semibold text-dark">{{ $item->tujuan_surat }}</div>
+                                <div class="text-muted small">Undangan VIP (A5 Landscape) &bull; {{ $item->kota_tujuan ?? 'Surabaya' }}</div>
                             @else
                                 <div class="fw-semibold text-dark">{{ $item->tujuan_surat }}</div>
                                 <div class="text-muted small">Tujuan: {{ $item->kota_tujuan ?? 'Surabaya' }}</div>
