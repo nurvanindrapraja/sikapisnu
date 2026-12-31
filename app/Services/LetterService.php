@@ -642,6 +642,7 @@ class LetterService
             }
             $vipLogoExt = pathinfo($vipLogoPath, PATHINFO_EXTENSION) === 'png' ? 'png' : 'jpeg';
             $vipLogoBase64 = file_exists($vipLogoPath) ? base64_encode((string) file_get_contents($vipLogoPath)) : null;
+            $vipBackgroundDataUri = $this->buildVipBackgroundDataUri();
 
             $pdf = Pdf::loadView('admin.letters.pdf_vip', [
                 'letter' => $letter,
@@ -653,6 +654,7 @@ class LetterService
                 'chairQrBase64' => $chairQrBase64,
                 'vipLogoBase64' => $vipLogoBase64,
                 'vipLogoExt' => $vipLogoExt,
+                'vipBackgroundDataUri' => $vipBackgroundDataUri,
             ])->setPaper('a5', 'landscape');
 
             return $pdf->output();
@@ -673,6 +675,52 @@ class LetterService
         ])->setPaper('a4', 'portrait');
 
         return $pdf->output();
+    }
+
+    /**
+     * Membangun background SVG ornamental hijau-emas elegan untuk Undangan VIP A5 Landscape.
+     * Menggunakan warna hex solid + fill-opacity (tanpa gradient/pattern SVG) agar 100% akurat di DomPDF maupun browser.
+     */
+    public function buildVipBackgroundDataUri(): string
+    {
+        $diamonds = '';
+        for ($y = 60; $y <= 520; $y += 46) {
+            $diamonds .= '<polygon points="24,'.($y - 6).' 30,'.$y.' 24,'.($y + 6).' 18,'.$y.'" fill="#c59b38" fill-opacity="0.16"/>';
+            $diamonds .= '<polygon points="816,'.($y - 6).' 822,'.$y.' 816,'.($y + 6).' 810,'.$y.'" fill="#c59b38" fill-opacity="0.16"/>';
+        }
+
+        $svg = '<svg xmlns="http://www.w3.org/2000/svg" width="840" height="580" viewBox="0 0 840 580" preserveAspectRatio="none">'
+            .'<rect width="840" height="580" fill="#fdfbf5"/>'
+            .'<rect x="0" y="0" width="52" height="580" fill="#eef4ef" fill-opacity="0.55"/>'
+            .'<rect x="788" y="0" width="52" height="580" fill="#eef4ef" fill-opacity="0.55"/>'
+            .$diamonds
+            // Top-left sweeping emerald & champagne gold ribbons
+            .'<path d="M0,0 L210,0 C128,18 60,72 0,165 Z" fill="#c9dfd1" fill-opacity="0.55"/>'
+            .'<path d="M0,0 L145,0 C86,20 40,60 0,122 Z" fill="#006837" fill-opacity="0.90"/>'
+            .'<path d="M0,122 C42,62 88,22 148,0 L162,0 C98,26 48,68 0,136 Z" fill="#c9a23f" fill-opacity="0.92"/>'
+            .'<path d="M0,146 C54,76 108,32 182,0" fill="none" stroke="#c59b38" stroke-width="1.3" stroke-opacity="0.55"/>'
+            // Top-right sweeping emerald & champagne gold ribbons
+            .'<path d="M840,0 L630,0 C712,18 780,72 840,165 Z" fill="#c9dfd1" fill-opacity="0.55"/>'
+            .'<path d="M840,0 L695,0 C754,20 800,60 840,122 Z" fill="#006837" fill-opacity="0.90"/>'
+            .'<path d="M840,122 C798,62 752,22 692,0 L678,0 C742,26 792,68 840,136 Z" fill="#c9a23f" fill-opacity="0.92"/>'
+            .'<path d="M840,146 C786,76 732,32 658,0" fill="none" stroke="#c59b38" stroke-width="1.3" stroke-opacity="0.55"/>'
+            // Bottom-left sweeping emerald & champagne gold ribbons
+            .'<path d="M0,580 L195,580 C118,562 56,515 0,432 Z" fill="#c9dfd1" fill-opacity="0.55"/>'
+            .'<path d="M0,580 L125,580 C74,562 34,528 0,476 Z" fill="#006837" fill-opacity="0.88"/>'
+            .'<path d="M0,476 C36,526 76,560 129,580 L142,580 C84,556 42,520 0,464 Z" fill="#c9a23f" fill-opacity="0.90"/>'
+            // Bottom-right sweeping emerald & champagne gold ribbons
+            .'<path d="M840,580 L645,580 C722,562 784,515 840,432 Z" fill="#c9dfd1" fill-opacity="0.55"/>'
+            .'<path d="M840,580 L715,580 C766,562 806,528 840,476 Z" fill="#006837" fill-opacity="0.88"/>'
+            .'<path d="M840,476 C804,526 764,560 711,580 L698,580 C756,556 798,520 840,464 Z" fill="#c9a23f" fill-opacity="0.90"/>'
+            // Subtle central ornamental rings
+            .'<circle cx="420" cy="300" r="145" fill="none" stroke="#c59b38" stroke-width="1" stroke-opacity="0.20"/>'
+            .'<circle cx="420" cy="300" r="130" fill="none" stroke="#006837" stroke-width="0.8" stroke-dasharray="4,5" stroke-opacity="0.16"/>'
+            // Top & bottom subtle gold accent rules
+            .'<line x1="220" y1="12" x2="620" y2="12" stroke="#c59b38" stroke-width="0.9" stroke-opacity="0.45"/>'
+            .'<line x1="220" y1="568" x2="620" y2="568" stroke="#c59b38" stroke-width="0.9" stroke-opacity="0.45"/>'
+            .'</svg>';
+
+        return 'data:image/svg+xml;base64,'.base64_encode($svg);
     }
 
     /**
