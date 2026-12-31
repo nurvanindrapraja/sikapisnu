@@ -162,17 +162,18 @@
                 </div>
 
                 <!-- QR Verifikasi -->
-                <div class="d-flex align-items-center justify-content-center gap-2 mt-3 pt-2" style="border-top: 1px dashed #c59b38;">
-                    <div class="flex-shrink-0 bg-white p-1 border rounded-2 d-flex align-items-center justify-content-center">
+                <div class="d-flex align-items-center justify-content-center gap-3 mt-3 pt-2" style="border-top: 1px dashed #c59b38;">
+                    <div class="flex-shrink-0 bg-white p-1.5 border rounded-2 shadow-sm d-flex align-items-center justify-content-center">
                         @php $verifyQr = $letter->verification_qr_data_url; @endphp
                         @if($verifyQr)
-                            <img src="{{ $verifyQr }}" alt="QR Verifikasi Dokumen" style="width: 42px; height: 42px; object-fit: contain;">
+                            <img src="{{ $verifyQr }}" alt="QR Verifikasi Dokumen" style="width: 72px; height: 72px; object-fit: contain;">
                         @else
-                            <i class="bi bi-qr-code text-muted fs-4"></i>
+                            <i class="bi bi-qr-code text-muted fs-2"></i>
                         @endif
                     </div>
-                    <div class="text-muted text-start" style="font-family: Arial, sans-serif; font-size: 0.72rem; line-height: 1.35; max-width: 520px;">
-                        Undangan resmi diterbitkan melalui SIKAP-ISNU. Pindai QRCode untuk verifikasi keaslian dokumen. Kode Surat: {{ $letter->letter_code }}.
+                    <div class="text-muted text-start" style="font-family: Arial, sans-serif; font-size: 0.76rem; line-height: 1.4; max-width: 520px;">
+                        <strong class="text-dark d-block">Verifikasi Keaslian Dokumen</strong>
+                        Undangan resmi diterbitkan melalui SIKAP-ISNU. Pindai QRCode ini untuk verifikasi keaslian dokumen. Kode Surat: {{ $letter->letter_code }}.
                     </div>
                 </div>
             </div>

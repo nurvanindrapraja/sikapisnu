@@ -107,19 +107,19 @@
         .content-wrap {
             position: relative;
             z-index: 10;
-            padding: 6.5mm 15mm 6mm 15mm;
+            padding: 5.8mm 15mm 5mm 15mm;
         }
 
         /* Header dengan Logo ISNU diperbesar di tengah atas */
         .vip-header {
             text-align: center;
-            margin-bottom: 1.6mm;
+            margin-bottom: 1.3mm;
         }
         .vip-logo {
-            height: 16.5mm;
+            height: 15.8mm;
             width: auto;
             display: inline-block;
-            margin-bottom: 0.6mm;
+            margin-bottom: 0.5mm;
         }
         .vip-org-level {
             font-family: Helvetica, Arial, sans-serif;
@@ -378,12 +378,12 @@
             line-height: 9.5mm;
         }
 
-        /* QR Verifikasi rapi di bawah */
+        /* QR Verifikasi rapi & besar agar mudah discan */
         .verification-table {
             width: 78%;
-            margin: 1.5mm auto 0 auto;
+            margin: 1.2mm auto 0 auto;
             border-top: 0.6pt dashed #c59b38;
-            padding-top: 1mm;
+            padding-top: 1.2mm;
             page-break-inside: avoid;
         }
         .html-attachment-page {
@@ -548,13 +548,14 @@
             <!-- FOOTER QR VERIFIKASI -->
             <table class="verification-table">
                 <tr>
-                    <td style="width: 24px; vertical-align: middle; text-align: center;">
+                    <td style="width: 48px; vertical-align: middle; text-align: center;">
                         @if($verificationQrBase64)
-                            <img src="data:image/png;base64,{{ $verificationQrBase64 }}" alt="QR Verifikasi" style="width: 21px; height: 21px; border: 0.5pt solid #d1d5db; padding: 1px; background: #fff;">
+                            <img src="data:image/png;base64,{{ $verificationQrBase64 }}" alt="QR Verifikasi" style="width: 42px; height: 42px; border: 0.6pt solid #cbd5e1; padding: 1.5px; background: #fff;">
                         @endif
                     </td>
-                    <td style="vertical-align: middle; padding-left: 5px; font-family: Helvetica, Arial, sans-serif; font-size: 6pt; color: #52635a; text-align: left; line-height: 1.2;">
-                        Undangan resmi diterbitkan melalui SIKAP-ISNU. Pindai QRCode untuk verifikasi keaslian dokumen. Kode Surat: {{ $letter->letter_code }}.
+                    <td style="vertical-align: middle; padding-left: 7px; font-family: Helvetica, Arial, sans-serif; font-size: 6.4pt; color: #52635a; text-align: left; line-height: 1.3;">
+                        <strong>Verifikasi Keaslian Dokumen</strong><br>
+                        Undangan resmi diterbitkan melalui SIKAP-ISNU. Pindai QRCode ini untuk verifikasi keaslian dokumen. Kode Surat: {{ $letter->letter_code }}.
                     </td>
                 </tr>
             </table>
